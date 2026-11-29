@@ -42,6 +42,43 @@ class Surface:
     def copy(self) -> "Surface":
         """Независимая копия поверхности: тот же формат, пиксель-в-пиксель."""
 
+    def rebind(self, sdl_surface: SDL_Surface, owned: bool = False) -> None:
+        """
+        Перепривязать ``Surface`` к другой ``SDL_Surface`` и пересчитать кеш.
+
+        Используется, когда ``SDL_Surface`` под обёрткой была заменена извне -
+        например, при ресайзе окна, где SDL освобождает старую window-surface
+        и создаёт новую. Прямое присваивание ``self._surface = new_ptr``
+        оставило бы ``_fmt_ctype``, ``_px``, ``_pitch_u32``, ``_w``, ``_h``
+        и маски каналов от освобождённой поверхности, что приводит к
+        ``access violation`` при первом же ``fill()`` / ``get_at()`` / ``set_at()``.
+
+        Parameters
+        
+        sdl_surface : sdl2.SDL_Surface
+            Новый указатель на ``SDL_Surface`` (не ``Surface``-обёртка).
+            Должен быть валиден на момент вызова; владение не передаётся,
+            если ``owned=False``.
+        owned : bool, optional
+            Если ``True`` - объект будет освобождать ``SDL_FreeSurface``
+            в ``free()`` / ``__dealloc__``. Для window-surface, которой владеет
+            окно, всегда передавать ``False`` (по умолчанию), иначе SDL
+            получит двойное освобождение.
+
+        Notes
+        
+        - Старая поверхность **не освобождается** - вызывающая сторона
+          отвечает за её жизненный цикл (обычно это сам SDL).
+        - После вызова ``_freed`` сбрасывается в ``False``, все кешированные
+          поля (размеры, pitch, указатель на пиксели, ``SDL_PixelFormat*``,
+          маски/сдвиги R/G/B/A) пересчитываются из ``sdl_surface.contents``.
+        - Если ``sdl_surface`` равен ``NULL`` или ``sdl_surface.contents.pixels``
+          равен ``NULL`` (нулевой размер / свёрнутое окно), ``_px`` будет
+          установлен в ``NULL``; ``fill`` и пиксельный доступ после этого
+          работать не будут, пока не будет сделан повторный ``rebind``
+          на валидную поверхность.
+        """
+
     # заливка/рисование
     def fill(self, color: tuple[int, int, int] | tuple[int, int, int, int]) -> None:
         """
@@ -91,7 +128,7 @@ class Surface:
     def get_at(self, pos: tuple[int, int]) -> tuple[int, int, int, int]:
         """
         Прямой доступ к пикселям.
-        Используйте sdl2.ext.PixelView — он позволяет читать и писать через view[y][x].
+        Используйте sdl2.ext.PixelView - он позволяет читать и писать через view[y][x].
         Возвращает кортеж (R, G, B, A).
         """
 
@@ -103,7 +140,7 @@ class Surface:
         """
         Прямой доступ к пикселям.
         Принимает кортеж (R, G, B) / (R, G, B, A) либо уже смапленное значение (int).
-        Используйте sdl2.ext.PixelView — он позволяет читать и писать через view[y][x].
+        Используйте sdl2.ext.PixelView - он позволяет читать и писать через view[y][x].
         """
 
     # clip
@@ -120,7 +157,7 @@ class Surface:
     def get_clip(self) -> Rect:
         """Текущая область отсечения.
 
-        После ``set_clip(None)`` возвращает ``Rect(0, 0, width, height)`` —
+        После ``set_clip(None)`` возвращает ``Rect(0, 0, width, height)`` -
         так же, как pygame возвращает ``Rect``, а не ``None``.
 
         Аналог ``pygame.Surface.get_clip``.

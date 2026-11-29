@@ -109,7 +109,6 @@ class Window:
         Главный цикл для работы
         """
 
-        
         result = sdl2.SDL_Init(sdl2.SDL_INIT_VIDEO)
 
         if result != 0:
@@ -169,12 +168,12 @@ class Window:
 
         while self.running:
             use_gl = self.opengl and IS_IMPORT_GL
-            dt = self.clock_fps.tick(self.fps) / 1000.0
+            dt = self.clock_fps.tick(self.fps) / 1000.0     # ограничение фпс и тпс
 
             if use_gl:
                 self.opengl.clear()
             else:
-                self.surface._surface = self.holst
+                #self.surface._surface = self.holst
                 # self.color должен быть кортежем (r,g,b) или sdl2.SDL_Color
                 self.surface.fill(self.color)
 
@@ -183,7 +182,6 @@ class Window:
             self.mouse_pos =  (x.value, y.value)
 
             # обновление активной сцены
-            
             self.update(dt)
 
             for event in getevent():
@@ -205,6 +203,7 @@ class Window:
                     # новые кординаты в событии, что бы получить стратве надо вызвать size
                     self.eventManager(event)
                     self.__size = (new_w, new_h)
+                    self.surface.rebind(self.holst, True)
                     continue
                 else:
                     self.event(event)
@@ -215,7 +214,6 @@ class Window:
                 sdl2.SDL_GL_SwapWindow(self.win)
             else:
                 sdl2.SDL_UpdateWindowSurface(self.win)
-               # ограничение фпс и тпс
         sdl2.SDL_DestroyWindow(self.win)
         sys.exit()
 

@@ -13,6 +13,7 @@ cdef class Surface:
     
     cpdef Surface copy(self)
     cdef void _check(self) except *
+    cpdef void rebind(self, sdl_surface, bint owned=*)
     cpdef void fill(self, color)
     cpdef void blit(self, Surface source, tuple dest_pos)
     cpdef void blit_scaled(self, Surface src, dst_rect)

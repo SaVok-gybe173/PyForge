@@ -123,6 +123,25 @@ cdef class Surface:
         if self._freed or self._surface is None:
             raise RuntimeError("Surface освобождена")
 
+    cpdef void rebind(self, sdl_surface, bint owned=False):
+        self._surface = sdl_surface
+        self._owned = owned
+        self._freed = False
+        cdef object cont = self._surface.contents
+        self._w = cont.w
+        self._h = cont.h
+        self._pitch_u32 = cont.pitch // 4
+        self._fmt_ctype = cont.format
+        if cont.pixels:
+            self._px = <uint32_t*><uintptr_t>cont.pixels
+        else:
+            self._px = NULL
+        cdef object fmt = cont.format.contents
+        self._Rmask = fmt.Rmask; self._Rshift = fmt.Rshift
+        self._Gmask = fmt.Gmask; self._Gshift = fmt.Gshift
+        self._Bmask = fmt.Bmask; self._Bshift = fmt.Bshift
+        self._Amask = fmt.Amask; self._Ashift = fmt.Ashift
+
     # рисование
     cpdef void fill(self, color):
         self._check()

@@ -187,6 +187,7 @@ class Window:
             for event in getevent():
                 if event.type == sdl2.SDL_QUIT:
                     self.close(event.common, event.quit)
+                    break
                 elif event.type == sdl2.SDL_WINDOWEVENT and \
                  event.window.event == sdl2.SDL_WINDOWEVENT_RESIZED:
                     new_w = event.window.data1

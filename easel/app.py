@@ -1,4 +1,6 @@
-from .window import Window, _T, extract_tb, Scene
+from .window import (Window, _T, extract_tb, Scene,
+                     WINDOW_FULLSCREEN, WINDOW_FULLSCREEN_DESKTOP, WINDOW_OPENGL, WINDOW_HIDDEN, WINDOW_RESIZABLE, WINDOW_MAXIMIZED, WINDOW_SHOWN,
+                     WINDOWPOS_CENTERED, WINDOWPOS_CENTERED_MASK, WINDOWPOS_CENTERED_DISPLAY, WINDOWPOS_ISCENTERED)
 from ..mods.mod import FrameMod
 from ..base.logger import printError
 from .surface import Surface

@@ -196,14 +196,15 @@ class Window:
                     old_w, old_h = self.__size
                     scale = (old_w / new_w, old_h / new_h)
                     self.size_update(self.__size, (new_w, new_h), scale)
-                    self.__size = (new_w, new_h)
 
                     if self.opengl and IS_IMPORT_GL:
                         # Обновляем viewport OpenGL
                         import OpenGL.GL as GL
                         GL.glViewport(0, 0, new_w, new_h)
-                    
+
+                    # новые кординаты в событии, что бы получить стратве надо вызвать size
                     self.eventManager(event)
+                    self.__size = (new_w, new_h)
                     continue
                 else:
                     self.event(event)

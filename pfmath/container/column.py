@@ -9,6 +9,7 @@ class Column(MultiChildNode):
         Дети сверху вниз.
     
             spacing  - расстояние между детьми
+            
             align_h  - выравнивание по ширине:
                 ALIGN_START | ALIGN_CENTER | ALIGN_END | ALIGN_STRETCH
         """

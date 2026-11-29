@@ -27,7 +27,6 @@ class EmbeddedScene(PfObject):
         self._ensure_layout()
         self.container.update(dt)
 
-
     # события (переходник)
 
     def quit(self, common, quit):

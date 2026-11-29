@@ -189,11 +189,11 @@ class Window:
                     self.close(event.common, event.quit)
                     break
                 elif event.type == sdl2.SDL_WINDOWEVENT and \
-                 event.window.event == sdl2.SDL_WINDOWEVENT_RESIZED:
+                 event.window.event == sdl2.SDL_WINDOWEVENT_SIZE_CHANGED:
                     new_w = event.window.data1
                     new_h = event.window.data2
                     old_w, old_h = self.__size
-                    scale = (old_w / new_w, old_h / new_h)
+                    scale = (new_w-old_w, new_h-old_h)
                     self.size_update(self.__size, (new_w, new_h), scale)
 
                     if self.opengl and IS_IMPORT_GL:

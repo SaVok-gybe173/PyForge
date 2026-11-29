@@ -140,6 +140,10 @@ class Scene(CoreObject):
         for object in self.objects:
             object.event(event)
 
+    def size_update(self, old, new, scale):
+        for object in self.objects:
+            object.size_update(old, new, scale)
+
     # Системные события
     def quit(self, common: CommonEvent, quit: QuitEvent) -> None:
         """

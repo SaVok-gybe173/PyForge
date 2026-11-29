@@ -194,3 +194,8 @@ class EmbeddedScene(PfObject):
     
     def dropcomplete(self, common, drop):
         return self.container.dropcomplete(common, drop)
+
+class EmbeddedSceneAuto(EmbeddedScene):
+    def size_update(self, old, new, scale):
+        self.width, self.height = self.width+scale[0], self.height+scale[1]
+        self.invalidate()

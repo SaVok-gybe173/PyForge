@@ -21,7 +21,7 @@ import sdl2.surface as sdl2_surface
 import sdl2.pixels as sdl2_pixels
 import sdl2.rect as sdl2_rect
 
-#  Базовые inline-примитивы
+# базовые inline-примитивы
 
 cdef inline uint32_t _map_color(Surface s, object color):
     cdef uint32_t v = 0
@@ -136,7 +136,7 @@ cdef inline uint32_t _bilinear(Surface src, double fx, double fy) noexcept:
            ((a << src._Ashift) & src._Amask)
 
 
-#  Внутренние реализации
+# внутренние реализации
 
 cdef void _flip_h(Surface src, Surface dst) noexcept:
     cdef int x, y, src_x
@@ -297,18 +297,15 @@ cdef void _chop(Surface src, Surface dst, int cx, int cy, int cw, int ch) noexce
     """Удаляет внутреннюю область, сдвигая угловые части вместе."""
     cdef int w = src._w
     cdef int h = src._h
-    # верхняя часть
-    for y in range(0, cy):
+    for y in range(0, cy):          # верхняя часть
         memcpy(&dst._px[y * dst._pitch_u32],
                &src._px[y * src._pitch_u32],
                w * sizeof(uint32_t))
-    # нижняя часть (сдвиг вверх)
-    for y in range(cy + ch, h):
+    for y in range(cy + ch, h):     # нижняя часть
         memcpy(&dst._px[(y - ch) * dst._pitch_u32],
                &src._px[y * src._pitch_u32],
                w * sizeof(uint32_t))
-    # средние строки: левая и правая части
-    for y in range(cy, cy + ch):
+    for y in range(cy, cy + ch):    # средние строки: левая и правая части
         memcpy(&dst._px[(y - 0) * dst._pitch_u32],  # упрощённо
                &src._px[y * src._pitch_u32],
                cx * sizeof(uint32_t))
@@ -362,9 +359,9 @@ cdef void _threshold(Surface src, Surface dst,
             dist = (dr - sr)*(dr - sr) + (dg - sg)*(dg - sg) + \
                    (db - sb)*(db - sb) + (da - sa)*(da - sa)
             if dist <= thr2:
-                drow[x] = 0xFFFFFFFF  # белый
+                drow[x] = 0xFFFFFFFF
             else:
-                drow[x] = 0xFF000000  # чёрный
+                drow[x] = 0xFF000000
 
 
 cdef void _grayscale(Surface src, Surface dst) noexcept:
@@ -414,7 +411,7 @@ cdef void _laplacian(Surface src, Surface dst) noexcept:
     cdef uint32_t* srow
     cdef uint32_t* drow
     cdef int r, g, b
-    cdef int kr, kg, kb
+    cdef int kr, kg, kb, dy
     for y in range(1, h - 1):
         drow = dst._px + y * dst._pitch_u32
         for x in range(1, w - 1):
@@ -443,22 +440,16 @@ cdef void _laplacian(Surface src, Surface dst) noexcept:
                       (src._Amask)
 
 
-#  Публичные функции
+# публичные функции
 
 cpdef object flip(Surface surface, bint flip_x, bint flip_y):
     """flip(surface, flip_x, flip_y) -> Surface"""
     surface._check()
-    cdef object dup = sdl2_surface.SDL_ConvertSurface(
-        surface._surface, surface._fmt_ctype, 0)
+    cdef object dup = sdl2_surface.SDL_ConvertSurface(surface._surface, surface._fmt_ctype, 0)
     cdef Surface dst = Surface(dup, owned=True)
-    if flip_x:
-        _flip_h(surface, dst)
-    if flip_y:
-        _flip_v(surface, dst)
-    if not flip_x and not flip_y:
-        # просто копия
-        memcpy(dst._px, surface._px,
-               surface._w * surface._h * sizeof(uint32_t))
+    if flip_x: _flip_h(surface, dst)
+    if flip_y: _flip_v(surface, dst)
+    if not flip_x and not flip_y: memcpy(dst._px, surface._px, surface._w * surface._h * sizeof(uint32_t))
     return dst
 
 
@@ -468,16 +459,14 @@ cpdef object scale(Surface surface, size, object dest_surface=None):
     cdef int dw = int(size[0])
     cdef int dh = int(size[1])
     cdef Surface dst
+    cdef object dup
     if dest_surface is not None:
         dst = <Surface>dest_surface
     else:
-        cdef object dup = sdl2_surface.SDL_ConvertSurface(
-            surface._surface, surface._fmt_ctype, 0)
+        dup = sdl2_surface.SDL_ConvertSurface(surface._surface, surface._fmt_ctype, 0)
         dst = Surface(dup, owned=True)
-        # пересоздаём под нужный размер
         sdl2_surface.SDL_FreeSurface(dst._surface)
-        dst._surface = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(
-            0, dw, dh, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
+        dst._surface = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(0, dw, dh, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
         dst.rebind(dst._surface, owned=True)
     _scale_nearest(surface, dst, dw, dh)
     return dst
@@ -503,8 +492,7 @@ cpdef object rotate(Surface surface, double angle):
     cdef double sa = fabs(sin(rad))
     cdef int dw = <int>(surface._w * ca + surface._h * sa)
     cdef int dh = <int>(surface._w * sa + surface._h * ca)
-    cdef object dup = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(
-        0, dw, dh, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
+    cdef object dup = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(0, dw, dh, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
     cdef Surface dst = Surface(dup, owned=True)
     _rotate_nearest(surface, dst, rad)
     return dst
@@ -518,10 +506,9 @@ cpdef object rotozoom(Surface surface, double angle, double scale):
     cdef double sa = fabs(sin(rad))
     cdef int dw = <int>((surface._w * ca + surface._h * sa) * scale)
     cdef int dh = <int>((surface._w * sa + surface._h * ca) * scale)
-    cdef object dup = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(
-        0, dw, dh, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
+    cdef object dup = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(0, dw, dh, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
     cdef Surface dst = Surface(dup, owned=True)
-    _rotozoom(surface, dst, rad, scale, True)  # smooth=True
+    _rotozoom(surface, dst, rad, scale, True)
     return dst
 
 
@@ -531,11 +518,11 @@ cpdef object scale2x(Surface surface, object dest_surface=None):
     cdef int dw = surface._w * 2
     cdef int dh = surface._h * 2
     cdef Surface dst
+    cdef object dup
     if dest_surface is not None:
         dst = <Surface>dest_surface
     else:
-        cdef object dup = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(
-            0, dw, dh, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
+        dup = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(0, dw, dh, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
         dst = Surface(dup, owned=True)
     _scale2x(surface, dst)
     return dst
@@ -552,10 +539,8 @@ cpdef object chop(Surface surface, object rect):
         cw = <int>rect[2]; ch = <int>rect[3]
     cdef int dw = surface._w - cw
     cdef int dh = surface._h - ch
-    if dw < 1 or dh < 1:
-        raise ValueError("chop: resulting surface would have non-positive size")
-    cdef object dup = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(
-        0, dw, dh, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
+    if dw < 1 or dh < 1: raise ValueError("chop: resulting surface would have non-positive size")
+    cdef object dup = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(0, dw, dh, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
     cdef Surface dst = Surface(dup, owned=True)
     _chop(surface, dst, cx, cy, cw, ch)
     return dst
@@ -567,11 +552,11 @@ cpdef object smoothscale(Surface surface, size, object dest_surface=None):
     cdef int dw = int(size[0])
     cdef int dh = int(size[1])
     cdef Surface dst
+    cdef object dup
     if dest_surface is not None:
         dst = <Surface>dest_surface
     else:
-        cdef object dup = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(
-            0, dw, dh, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
+        dup = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(0, dw, dh, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
         dst = Surface(dup, owned=True)
     _smoothscale(surface, dst, dw, dh)
     return dst
@@ -581,19 +566,18 @@ cpdef object average_surfaces(object surfaces, object dest_surface=None,
                               bint palette_colors=False):
     """average_surfaces(surfaces, dest_surface=None, palette_colors=False) -> Surface"""
     cdef int n = len(surfaces)
-    if n == 0:
-        raise ValueError("surfaces must not be empty")
+    if n == 0: raise ValueError("surfaces must not be empty")
     cdef Surface first = <Surface>surfaces[0]
     first._check()
     cdef int w = first._w
     cdef int h = first._h
     cdef uint64_t* acc = <uint64_t*>malloc(w * h * 4 * sizeof(uint64_t))
-    if acc == NULL:
-        raise MemoryError()
+    if acc == NULL: raise MemoryError()
     cdef int i, x, y
     cdef Surface s
     cdef uint32_t p
     cdef uint32_t* row
+    cdef object dup
     # обнуляем
     for i in range(w * h * 4):
         acc[i] = 0
@@ -615,8 +599,7 @@ cpdef object average_surfaces(object surfaces, object dest_surface=None,
     if dest_surface is not None:
         dst = <Surface>dest_surface
     else:
-        cdef object dup = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(
-            0, w, h, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
+        dup = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(0, w, h, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
         dst = Surface(dup, owned=True)
     cdef uint32_t* drow
     cdef uint32_t r, g, b, a
@@ -643,15 +626,13 @@ cpdef object average_color(Surface surface):
     return (r, g, b)
 
 
-cpdef object threshold(Surface surface, object search_color, object set_color,
-                       int threshold):
-    """threshold(surface, search_color, set_color, threshold) -> Surface"""
+cpdef object threshold(Surface surface, object search_color, object set_color, int thr):
+    """threshold(surface, search_color, set_color, thr) -> Surface"""
     surface._check()
     cdef uint32_t sc = _map_color(surface, search_color)
-    cdef object dup = sdl2_surface.SDL_ConvertSurface(
-        surface._surface, surface._fmt_ctype, 0)
+    cdef object dup = sdl2_surface.SDL_ConvertSurface(surface._surface, surface._fmt_ctype, 0)
     cdef Surface dst = Surface(dup, owned=True)
-    _threshold(surface, dst, sc, threshold)
+    _threshold(surface, dst, sc, thr)
     return dst
 
 
@@ -659,11 +640,11 @@ cpdef object grayscale(Surface surface, object dest_surface=None):
     """grayscale(surface, dest_surface=None) -> Surface"""
     surface._check()
     cdef Surface dst
+    cdef object dup
     if dest_surface is not None:
         dst = <Surface>dest_surface
     else:
-        cdef object dup = sdl2_surface.SDL_ConvertSurface(
-            surface._surface, surface._fmt_ctype, 0)
+        dup = sdl2_surface.SDL_ConvertSurface(surface._surface, surface._fmt_ctype, 0)
         dst = Surface(dup, owned=True)
     _grayscale(surface, dst)
     return dst
@@ -673,11 +654,11 @@ cpdef object invert(Surface surface, object dest_surface=None):
     """invert(surface, dest_surface=None) -> Surface"""
     surface._check()
     cdef Surface dst
+    cdef object dup
     if dest_surface is not None:
         dst = <Surface>dest_surface
     else:
-        cdef object dup = sdl2_surface.SDL_ConvertSurface(
-            surface._surface, surface._fmt_ctype, 0)
+        dup = sdl2_surface.SDL_ConvertSurface(surface._surface, surface._fmt_ctype, 0)
         dst = Surface(dup, owned=True)
     _invert(surface, dst)
     return dst
@@ -687,11 +668,11 @@ cpdef object laplacian(Surface surface, object dest_surface=None):
     """laplacian(surface, dest_surface=None) -> Surface"""
     surface._check()
     cdef Surface dst
+    cdef object dup
     if dest_surface is not None:
         dst = <Surface>dest_surface
     else:
-        cdef object dup = sdl2_surface.SDL_ConvertSurface(
-            surface._surface, surface._fmt_ctype, 0)
+        dup = sdl2_surface.SDL_ConvertSurface(surface._surface, surface._fmt_ctype, 0)
         dst = Surface(dup, owned=True)
     _laplacian(surface, dst)
     return dst
@@ -706,7 +687,5 @@ cpdef object get_smoothscale_backend():
 
 cpdef object set_smoothscale_backend(str backend):
     """set_smoothscale_backend(backend) -> None"""
-    if backend not in ("GENERIC", "MMX", "SSE"):
-        raise ValueError("unknown backend: %s" % backend)
-    # ничего не делаем — наша реализация всегда GENERIC
+    if backend not in ("GENERIC", "MMX", "SSE"): raise ValueError("unknown backend: %s" % backend)
     return None

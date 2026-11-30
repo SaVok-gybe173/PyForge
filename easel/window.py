@@ -127,7 +127,7 @@ class Window:
         if result == 0:
             if is_ios() or is_android():
                 self.__point = (sdl2.SDL_WINDOWPOS_UNDEFINED, sdl2.SDL_WINDOWPOS_UNDEFINED)
-                self.__size # Эти размеры не важны, Android переопределит их
+                self.__size
                 self.__flags = self.__flags | WINDOW_FULLSCREEN_DESKTOP
             else:
                 self.__point = self.__point if not self.__point is None else (WINDOWPOS_CENTERED_DISPLAY(self.__display_index), WINDOWPOS_CENTERED_DISPLAY(self.__display_index))
@@ -145,13 +145,6 @@ class Window:
         if not self.win:
             printError(sdl2.SDL_GetError().decode())
 
-        # Инициализация подсистем
-        self.initOpenGL()
-        self._start_scenes()
-
-        self.surface = Surface(self.holst, owned=False)
-        self.clock_fps = Clock()
-
         # размеры
         w = ctypes.c_int()
         h = ctypes.c_int()
@@ -161,6 +154,13 @@ class Window:
 
         if is_ios() or is_android():
             self.__size = (w.value, h.value)
+
+        # Инициализация подсистем
+        self.initOpenGL()
+        self._start_scenes()
+
+        self.surface = Surface(self.holst, owned=False)
+        self.clock_fps = Clock()
 
         # ссылка на координаты мышки на экране
         x = ctypes.c_int(0)

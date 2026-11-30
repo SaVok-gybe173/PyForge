@@ -1,5 +1,4 @@
-# transform.pxd
-from libc.stdint cimport uint32_t, uint8_t
+from libc.stdint cimport uint64_t, uint32_t, uint8_t
 from .surface cimport Surface
 
 cdef inline uint32_t _map_color(Surface s, object color)

@@ -24,38 +24,9 @@
 import sys
 from .._core.locals import changing_graphics, GRAPHICS_GL_2D_ORTHO, GRAPHICS_GL_3D_PERSPECTIVE, GRAPHICS_GL_2D_PIXEL_PERSPECTIVE, GRAPHICS_GL_CUSTOM_SETUP, GRAPHICS_GL_3D_ISOMERIC
 
-try:
-    from pygame.locals import *
-    from OpenGL.GL import *
-    from OpenGL.GLU import *
 
-    def check_opengl_with_pygame():
-        """Проверка работоспособности OpenGL через Pygame"""
-        try:
-            pg.init()
-            pg.display.set_mode((1, 1), pg.OPENGL | pg.DOUBLEBUF)
-            version = glGetString(GL_VERSION)
-            vendor = glGetString(GL_VENDOR)
-            renderer = glGetString(GL_RENDERER)
-            info = {
-                "version": version.decode() if version else None,
-                "vendor": vendor.decode() if vendor else None,
-                "renderer": renderer.decode() if renderer else None,
-            }
-            pg.quit()
-            return True, info
-        except Exception as e:
-            try:
-                pg.quit()
-            except:
-                pass
-            return False, str(e)
-
-    IS_IMPORT_GL, _ = check_opengl_with_pygame()
-except (ModuleNotFoundError, ImportError) as e:
-    IS_IMPORT_GL = False
-    
-    GL_COLOR_BUFFER_BIT = 0
+IS_IMPORT_GL = False
+GL_COLOR_BUFFER_BIT = 0
 
 def set_import_gl(_is: bool):
     """Ручное изменение флага доступности OpenGL"""

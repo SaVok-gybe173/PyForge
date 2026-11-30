@@ -12,6 +12,8 @@ def is_android():
     Учитывает распространенные способы запуска Python на Android:
     Kivy/Buildozer, Termux, Python-for-Android.
     """
+    if sys.platform == 'android':
+        return True
     if not sys.platform.startswith('linux'):
         return False 
     if os.environ.get('KIVY_BUILD') == 'android':

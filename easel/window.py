@@ -128,7 +128,7 @@ class Window:
             if is_ios() or is_android():
                 self.__point = (sdl2.SDL_WINDOWPOS_UNDEFINED, sdl2.SDL_WINDOWPOS_UNDEFINED)
                 self.__size
-                self.__flags = self.__flags | WINDOW_FULLSCREEN_DESKTOP
+                self.__flags = self.__flags | WINDOW_FULLSCREEN
             else:
                 self.__point = self.__point if not self.__point is None else (WINDOWPOS_CENTERED_DISPLAY(self.__display_index), WINDOWPOS_CENTERED_DISPLAY(self.__display_index))
         else:
@@ -152,8 +152,7 @@ class Window:
         sdl2.SDL_GetWindowSize(self.win, w, h)
         printInfo(f"[{self.win}] Размер окна: {w.value} x {h.value}")
 
-        if is_ios() or is_android():
-            self.__size = (w.value, h.value)
+        self.__size = (w.value, h.value)
 
         # Инициализация подсистем
         self.initOpenGL()

@@ -1,20 +1,94 @@
-import os
-import sys
+from PyForge.base.logger import printError, printInfo
+from typing import Final, overload
+
 import sdl2
-from typing import Final
+import sys
+import os
 
 try:
     import multiprocessing
-    def init():
-        multiprocessing.freeze_support()
-        if getattr(sys, 'frozen', False):
-            os.environ['PATH'] = sys._MEIPASS + os.pathsep + os.environ['PATH']
     _multiprocessing_activ = True
 except Exception:
-    def init():
-        if getattr(sys, 'frozen', False):
-            os.environ['PATH'] = sys._MEIPASS + os.pathsep + os.environ['PATH']
+    multiprocessing = None
     _multiprocessing_activ = False
+
+_InitializedDevices: int = 0
+
+def initSDL2() -> int:
+    global _InitializedDevices
+    if sdl2.SDL_Init(sdl2.SDL_INIT_TIMER) == 0: # таймеры
+        _InitializedDevices = _InitializedDevices | sdl2.SDL_INIT_TIMER
+        printInfo("[+] SDL_INIT_TIMER Успешно")
+    else:
+        printInfo(f"[-] SDL_INIT_TIMER Ошибка {sdl2.SDL_GetError()}")
+    if sdl2.SDL_Init(sdl2.SDL_INIT_AUDIO) == 0: # звук
+        _InitializedDevices = _InitializedDevices | sdl2.SDL_INIT_AUDIO
+        printInfo("[+] SDL_INIT_AUDIO Успешно")
+    else:
+        printInfo(f"[-] SDL_INIT_AUDIO Ошибка {sdl2.SDL_GetError()}")
+    if sdl2.SDL_Init(sdl2.SDL_INIT_VIDEO) == 0: # видео + окна + события
+        _InitializedDevices = _InitializedDevices | sdl2.SDL_INIT_VIDEO
+        printInfo("[+] SDL_INIT_VIDEO Успешно")
+    else:
+        printInfo(f"[-] SDL_INIT_VIDEO Ошибка {sdl2.SDL_GetError()}")
+    if sdl2.SDL_Init(sdl2.SDL_INIT_JOYSTICK) == 0: # джойстики
+        _InitializedDevices = _InitializedDevices | sdl2.SDL_INIT_JOYSTICK
+        printInfo("[+] SDL_INIT_JOYSTICK Успешно")
+    else:
+        printInfo(f"[-] SDL_INIT_JOYSTICK Ошибка {sdl2.SDL_GetError()}")
+    if sdl2.SDL_Init(sdl2.SDL_INIT_HAPTIC) == 0: # вибрация
+        _InitializedDevices = _InitializedDevices | sdl2.SDL_INIT_HAPTIC
+        printInfo("[+] SDL_INIT_HAPTIC Успешно")
+    else:
+        printInfo(f"[-] SDL_INIT_HAPTIC Ошибка {sdl2.SDL_GetError()}")
+    if sdl2.SDL_Init(sdl2.SDL_INIT_GAMECONTROLLER) == 0: # геймпады
+        _InitializedDevices = _InitializedDevices | sdl2.SDL_INIT_GAMECONTROLLER
+        printInfo("[+] SDL_INIT_GAMECONTROLLER Успешно")
+    else:
+        printInfo(f"[-] SDL_INIT_GAMECONTROLLER Ошибка {sdl2.SDL_GetError()}")
+    if sdl2.SDL_Init(sdl2.SDL_INIT_EVENTS) == 0: # очередь событий
+        _InitializedDevices = _InitializedDevices | sdl2.SDL_INIT_EVENTS
+        printInfo("[+] SDL_INIT_EVENTS Успешно")
+    else:
+        printInfo(f"[-] SDL_INIT_EVENTS Ошибка {sdl2.SDL_GetError()}")
+    if sdl2.SDL_Init(sdl2.SDL_INIT_SENSOR) == 0: # датчики
+        _InitializedDevices = _InitializedDevices | sdl2.SDL_INIT_SENSOR
+        printInfo("[+] SDL_INIT_SENSOR Успешно")
+    else:
+        printInfo(f"[-] SDL_INIT_SENSOR Ошибка {sdl2.SDL_GetError()}")
+    return _InitializedDevices
+
+def init() -> int:
+    """
+    Инициализирует multiprocessing и сборку под pyinstaller
+    так же полность sdl2 и вывод константы через | которые удалось инициализировать.
+    """
+    global _multiprocessing_activ
+    if _multiprocessing_activ:
+        multiprocessing.freeze_support()
+    if getattr(sys, 'frozen', False):
+        os.environ['PATH'] = sys._MEIPASS + os.pathsep + os.environ['PATH']
+    return initSDL2()
+
+@overload
+def getInitializedDevices(const: int) -> bool:
+    """
+    Принимаем константу SDL_INIT_* и возвращает bool (совпало ли)
+    """
+
+def getInitializedDevices() -> int:
+    """
+    Возвращает число из инцилизированных дивайстов
+    """
+
+def getInitializedDevices(const: int | None = None) -> bool | int:
+    global _InitializedDevices
+    if const is None:
+        return _InitializedDevices
+    elif isinstance(const, int):
+        return (const & _InitializedDevices) == const
+    else:
+        raise ValueError
 
 from .__info__ import __version__
 

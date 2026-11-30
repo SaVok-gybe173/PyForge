@@ -446,7 +446,7 @@ class CoreListOfItemsBase(PfObject):
         Аудиоустройство подключено
         """
         for object in self.items:
-            object.render_device_reset(common, adevice)
+            object.audiodeviceadded(common, adevice)
 
     def audiodeviceremoved(self, common: CommonEvent, adevice: AudioDeviceEvent) -> None:
         """

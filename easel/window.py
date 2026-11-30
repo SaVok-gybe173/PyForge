@@ -166,6 +166,16 @@ class Window:
         x = ctypes.c_int(0)
         y = ctypes.c_int(0)
 
+        # изменение размеров (если платформа поменяла размер
+        declared_size = (self.holst.w, self.holst.h)
+        if declared_size != self.__size:
+            scale = (
+        self.__size[0] - declared_size[0],
+        self.__size[1] - declared_size[1],
+            )
+            self.size_update(declared_size, self.__size, scale)
+            self.__size = declared_size
+
         while self.running:
             use_gl = self.opengl and IS_IMPORT_GL
             dt = self.clock_fps.tick(self.fps) / 1000.0     # ограничение фпс и тпс

@@ -167,7 +167,7 @@ class Window:
         y = ctypes.c_int(0)
 
         # изменение размеров (если платформа поменяла размер
-        declared_size = (self.holst.w, self.holst.h)
+        declared_size = (self.holst.contents.w, self.holst.contents.h)
         if declared_size != self.__size:
             scale = (
         self.__size[0] - declared_size[0],

@@ -20,6 +20,7 @@ _core/creating/text/core.c
 font/ttf/table.c
 font/ttf/font.c
 font/ttf/render.c
+/easel/transform.c
 
 *.html
 

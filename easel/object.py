@@ -468,6 +468,13 @@ class PfObject(CoreObject):
         self.left_top = left_top
         self.width_height = width_height
         
+    def measure(self, avail_w: int, avail_h: int) -> tuple[int, int]:
+        """
+        Сколько нужно места при доступном (avail_w, avail_h). 
+        не меняет self.rect и не двигает детей. 
+        Возвращает (w, h) - желаемый размер.
+        """
+        return self.width_height
 
     # сеттеры и геттеры
     # Point

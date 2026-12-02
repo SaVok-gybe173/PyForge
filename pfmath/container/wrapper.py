@@ -31,12 +31,9 @@ class Container(LayoutNode):
         w = self.resolve(self.size_w, avail_w)
         h = self.resolve(self.size_h, avail_h)
         if w is None or h is None:
-            if isinstance(self.widget, LayoutNode):
-                nw, nh = self.widget.measure(
-                    w - 2*self.padding if w is not None else avail_w,
-                    h - 2*self.padding if h is not None else avail_h,
-                )
-            else:
+            try:
+                nw, nh = self.widget.measure(w - 2*self.padding if w is not None else avail_w, h - 2*self.padding if h is not None else avail_h)
+            except (NameError, AttributeError):
                 nw, nh = self.widget.width_height
             if w is None: w = nw + 2*self.padding
             if h is None: h = nh + 2*self.padding
@@ -49,9 +46,9 @@ class Container(LayoutNode):
             cw = max(0, self.resolve(rw, w - 2*self.padding))
             ch = max(0, self.resolve(rh, h - 2*self.padding))
         else:
-            if isinstance(self.widget, LayoutNode):
+            try:
                 nw, nh = self.widget.measure(w - 2*self.padding, h - 2*self.padding)
-            else:
+            except (NameError, AttributeError):
                 nw, nh = self.widget.width_height
             cw = max(0, w - 2*self.padding) if self.resize & FILL_W else nw
             ch = max(0, h - 2*self.padding) if self.resize & FILL_H else nh

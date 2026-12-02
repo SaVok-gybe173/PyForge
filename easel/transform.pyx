@@ -138,28 +138,26 @@ cdef inline uint32_t _bilinear(Surface src, double fx, double fy) noexcept:
 
 # внутренние реализации
 
-cdef void _flip_h(Surface src, Surface dst) noexcept:
-    cdef int x, y, src_x
+cdef void _flip_hv(Surface src, Surface dst, bint fx, bint fy) noexcept:
+    """Единый проход: горизонтальный и/или вертикальный флип.
+
+    Читает из src, пишет в dst. Оба флага могут быть True одновременно,
+    тогда это поворот на 180°.
+    """
+    cdef int x, y, sx, sy
+    cdef int w = src._w
+    cdef int h = src._h
     cdef uint32_t* srow
     cdef uint32_t* drow
-    for y in range(src._h):
-        srow = src._px + y * src._pitch_u32
+    for y in range(h):
+        sy = (h - 1 - y) if fy else y
+        srow = src._px + sy * src._pitch_u32
         drow = dst._px + y * dst._pitch_u32
-        for x in range(src._w):
-            src_x = src._w - 1 - x
-            drow[x] = srow[src_x]
-
-
-cdef void _flip_v(Surface src, Surface dst) noexcept:
-    cdef int x, y, src_y
-    cdef uint32_t* srow
-    cdef uint32_t* drow
-    for y in range(src._h):
-        src_y = src._h - 1 - y
-        srow = src._px + src_y * src._pitch_u32
-        drow = dst._px + y * dst._pitch_u32
-        for x in range(src._w):
-            drow[x] = srow[x]
+        if fx:
+            for x in range(w):
+                drow[x] = srow[w - 1 - x]
+        else:
+            memcpy(drow, srow, w * sizeof(uint32_t))
 
 
 cdef void _scale_nearest(Surface src, Surface dst, int dw, int dh) noexcept:
@@ -447,9 +445,8 @@ cpdef object flip(Surface surface, bint flip_x, bint flip_y):
     surface._check()
     cdef object dup = sdl2_surface.SDL_ConvertSurface(surface._surface, surface._fmt_ctype, 0)
     cdef Surface dst = Surface(dup, owned=True)
-    if flip_x: _flip_h(surface, dst)
-    if flip_y: _flip_v(surface, dst)
-    if not flip_x and not flip_y: memcpy(dst._px, surface._px, surface._w * surface._h * sizeof(uint32_t))
+    if flip_x or flip_y: _flip_hv(surface, dst, flip_x, flip_y)
+    else: memcpy(dst._px, surface._px, surface._w * surface._h * sizeof(uint32_t))
     return dst
 
 

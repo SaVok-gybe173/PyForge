@@ -6,8 +6,7 @@ cdef inline void _put_px(Surface s, int x, int y, uint32_t color) noexcept
 cdef inline uint32_t _get_px(Surface s, int x, int y) noexcept
 cdef inline void _blend_px_over(Surface s, int x, int y, uint32_t color, uint8_t a) noexcept
 
-cdef void _flip_h(Surface src, Surface dst) noexcept
-cdef void _flip_v(Surface src, Surface dst) noexcept
+cdef void _flip_hv(Surface src, Surface dst, bint fx, bint fy) noexcept
 cdef void _scale_nearest(Surface src, Surface dst, int dw, int dh) noexcept
 cdef void _smoothscale(Surface src, Surface dst, int dw, int dh) noexcept
 cdef void _rotate_nearest(Surface src, Surface dst, double angle_rad) noexcept

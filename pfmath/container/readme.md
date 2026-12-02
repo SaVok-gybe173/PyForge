@@ -30,12 +30,13 @@
 
 ## 2. `LayoutNode` — абстрактный узел
 
-python
+```python
 
 class LayoutNode(PfObject):
     align: tuple[float, float]
     size_w = AUTO
     size_h = AUTO
+```
 
 Атрибуты:
 
@@ -59,9 +60,10 @@ class LayoutNode(PfObject):
 
 ## 3. `MultiChildNode` — общий предок Row/Column
 
-python
+```python
 
 MultiChildNode(page, children, size_w=AUTO, size_h=AUTO, padding=0)
+```
 
 - Хранит **копию** списка детей (`list(children)`) — входной список не мутируется.
     
@@ -76,10 +78,11 @@ MultiChildNode(page, children, size_w=AUTO, size_h=AUTO, padding=0)
 
 ## 4. `Container` — обёртка над одним виджетом
 
-python
+```python
 
 Container(page, widget, size_w=AUTO, size_h=AUTO,
           align=CENTER, resize=NATURAL, padding=0, bgcolor=None)
+```
 
 Универсальный «лист» для дерева раскладки. Превращает обычный `PfObject` в layout-узел.
 
@@ -119,10 +122,11 @@ Container(page, widget, size_w=AUTO, size_h=AUTO,
 
 ## 5. `Row` — горизонтальный ряд
 
-python
+```python
 
 Row(page, children, size_w=AUTO, size_h=AUTO,
     spacing=0, align_v=ALIGN_CENTER, padding=0)
+```
 
 Дети идут **слева направо**.
 
@@ -145,10 +149,11 @@ Row(page, children, size_w=AUTO, size_h=AUTO,
 
 ## 6. `Column` — вертикальный столбец
 
-python
+```python
 
 Column(page, children, size_w=AUTO, size_h=AUTO,
        spacing=0, align_h=ALIGN_CENTER, padding=0)
+```
 
 Полный аналог `Row`, только вдоль оси Y.
 
@@ -163,10 +168,11 @@ Column(page, children, size_w=AUTO, size_h=AUTO,
 
 ## 7. `EmbeddedScene` — мост из ручной сцены в layout
 
-python
+```python
 
 EmbeddedScene(page, container: LayoutNode,
               left_top: Point|tuple, width_height: Size|tuple)
+```
 
 Обёртка `PfObject`, которая позволяет вставить готовое layout-дерево (например, `Column` или `Container`) в сцену с ручной геометрией (`left_top`, `width_height`).
 
@@ -179,10 +185,11 @@ EmbeddedScene(page, container: LayoutNode,
 
 ### `EmbeddedSceneAuto`
 
-python
+```python
 
 class EmbeddedSceneAuto(EmbeddedScene):
     def size_update(self, old, new, scale): ...
+```
 
 Автоматически расширяет `width_height` на `scale` при событии изменения размера и вызывает `invalidate()`. Удобно для сцен, реагирующих на ресайз окна.
 
@@ -190,7 +197,7 @@ class EmbeddedSceneAuto(EmbeddedScene):
 
 ## 8. Константы (`constants.py`)
 
-python
+```python
 
 AUTO           = None
 CENTER         = (0.5, 0.5)
@@ -206,6 +213,7 @@ ALIGN_CENTER   = 1 << 1
 ALIGN_END      = 1 << 2
 ALIGN_STRETCH  = 1 << 3
 ALIGN_MASK     = ALIGN_START | ALIGN_CENTER | ALIGN_END | ALIGN_STRETCH
+```
 
 - `NATURAL / FILL_* / FILL` — для `Container.resize` (можно комбинировать битово).
     
@@ -222,7 +230,7 @@ ALIGN_MASK     = ALIGN_START | ALIGN_CENTER | ALIGN_END | ALIGN_STRETCH
 
 ### 9.1. Простая форма: метка + кнопка в столбце
 
-python
+```python
 
 from easel import …                                # ваши обёртки
 from …layout.column import Column
@@ -243,6 +251,7 @@ root = Column(
     spacing=8, align_h=ALIGN_CENTER, padding=12,
 )
 scene = EmbeddedSceneAuto(page, root, (20, 20), (240, 200))
+```
 
 Что тут происходит:
 
@@ -257,7 +266,7 @@ scene = EmbeddedSceneAuto(page, root, (20, 20), (240, 200))
 
 ### 9.2. Кнопочная панель (Row + FILL)
 
-python
+```python
 
 panel = Row(
     page,
@@ -267,24 +276,27 @@ panel = Row(
     ],
     size_w=400, size_h=48, spacing=8, align_v=ALIGN_CENTER, padding=4,
 )
+```
 
 `size_w=0.5` — это **доля от доступного**, а не пиксели. В сочетании с `spacing` сумма может не дать ровно `400` — уменьшайте доли или пересчитывайте.
 
 ### 9.3. `ALIGN_STRETCH` для равной высоты
 
-python
+```python
 
 row = Row(page, [c1, c2, c3], align_v=ALIGN_STRETCH)
+```
 
 Все три ребёнка получат полную `ih` от `row` (независимо от их `measure`). Аналогично `Column(... align_h=ALIGN_STRETCH)` — все дети растянутся по ширине колонки.
 
 ### 9.4. Вложенный layout
 
-python
+```python
 
 left  = Column(page, [Container(page, a), Container(page, b)], spacing=4)
 right = Column(page, [Container(page, c)], spacing=4)
 root  = Row(page, [left, right], spacing=16, align_v=ALIGN_START)
+```
 
 `Container` может принимать `LayoutNode` — так `Row` может содержать `Column` и наоборот.
 

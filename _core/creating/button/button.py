@@ -80,6 +80,12 @@ class _Button(PfObjectIMG):
         self._IsActiveSystemCursor = fun
         return fun
 
+    def measure(self, avail_w, avail_h):
+        if self.width <= 0 or self.height <= 0:
+            return 0, 0
+        a = min(avail_w / self.width, avail_h / self.height)
+        return self.width * a, self.height * a
+
 class _AnimationButton(_Button):
     def __init__(self, page, left_top: list[int, int] | Point, image: Surface,  animation: FrameAnimationButton = FrameAnimationButton(), *, is_click: Callable[[int], None] | None = None):
         """

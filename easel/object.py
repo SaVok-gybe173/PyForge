@@ -474,7 +474,7 @@ class PfObject(CoreObject):
         не меняет self.rect и не двигает детей. 
         Возвращает (w, h) - желаемый размер.
         """
-        return self.width_height
+        return (avail_w, avail_h)
 
     # сеттеры и геттеры
     # Point

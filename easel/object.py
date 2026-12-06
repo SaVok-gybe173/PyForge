@@ -35,7 +35,7 @@ from .event import (Event,
         DropEvent,
         AudioDeviceEvent
     )
-
+from .transform import scale
 from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
     from .window import Window
@@ -474,7 +474,7 @@ class PfObject(CoreObject):
         не меняет self.rect и не двигает детей. 
         Возвращает (w, h) - желаемый размер.
         """
-        return self.width_height
+        return (avail_w, avail_h)
 
     # сеттеры и геттеры
     # Point
@@ -564,7 +564,7 @@ class PfObjectIMG(PfObject):
             #img = pg.image.frombytes(img[0], img[1] if isinstance(img[1], tuple | list) else img[1].pixel)
             ...
         elif not isinstance(img, Surface):
-            raise ValueError(f"Ожидается Surface, пришло {type(img)}")
+            raise ValueError(f"Ожидается Surface, пришло {type(img)}: {img}")
         
         self.img = img
         super().__init__(page, left_top, (img.width, img.height), *args, **kvargs)
@@ -588,9 +588,29 @@ class PfObjectIMG(PfObject):
         self.img = self.img.convert_alpha()
         return self.img
 
-    def convert(self) -> Surface:
-        """
-        Конвертирует основной класс и возвращает ссылку на Surface
-        """
-        self.img = self.img.convert()
-        return self.img
+    @property
+    def width(self) -> int:
+        return super().width
+
+    @width.setter
+    def width(self, num: int) -> None:
+        PfObject.width.fset(self, num)
+        self.img = scale(self.img, self.width_height)
+
+    @property
+    def height(self) -> int:
+        return super().height
+
+    @height.setter
+    def height(self, num: int) -> None:
+        PfObject.height.fset(self, num)
+        self.img = scale(self.img, self.width_height)
+
+    @property
+    def width_height(self) -> tuple[int, int]:
+        return super().width_height
+
+    @width_height.setter
+    def width_height(self, width_height: Size | tuple[int, int]) -> None:
+        PfObject.width_height.fset(self, width_height)
+        self.img = scale(self.img, self.width_height)

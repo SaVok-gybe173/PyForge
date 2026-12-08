@@ -1,4 +1,4 @@
-from .constants import AUTO, CENTER
+from .constants import AUTO, CENTER, FLEX
 from ...easel.object import PfObject
 from ...easel.surface import Surface
 from ...easel.event import (
@@ -65,10 +65,10 @@ class LayoutNode(PfObject):
     def resolve(value, available):
         """Превратить в пиксели, зная сколько места дали родители.
         Возвращает None, если размер AUTO (пусть решает родитель)."""
-        if value is None: return None
-        if value > 1: return value
+        if value is None:  return None
+        if value is FLEX:  return available
+        if value > 1:      return value
         return available * value
-
     def place(self, px_, py_, pw, ph, cw, ch):
         """Где поставить ребёнка размера (cw, ch),
         внутри прямоугольника (px_, py_, pw, ph).

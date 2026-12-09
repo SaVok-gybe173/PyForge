@@ -173,52 +173,178 @@ cdef class post:
     cdef post _from(bytes data)
 
 @cython.dataclasses.dataclass
-cdef class OSH2: pass
+cdef class OSH2:                                    # OS/2
+    cdef public int version
+    cdef public int xAvgCharWidth
+    cdef public int usWeightClass                   # 400 = normal, 700 = bold
+    cdef public int usWidthClass                    # 1..9, 5 = normal
+    cdef public int fsType
+    cdef public int ySubscriptXSize
+    cdef public int ySubscriptYSize
+    cdef public int ySubscriptXOffset
+    cdef public int ySubscriptYOffset
+    cdef public int ySuperscriptXSize
+    cdef public int ySuperscriptYSize
+    cdef public int ySuperscriptXOffset
+    cdef public int ySuperscriptYOffset
+    cdef public int yStrikeoutSize
+    cdef public int yStrikeoutPosition
+    cdef public int sFamilyClass
+    cdef public bytes panose                        # 10 байт
+    cdef public long long ulUnicodeRange1
+    cdef public long long ulUnicodeRange2
+    cdef public long long ulUnicodeRange3
+    cdef public long long ulUnicodeRange4
+    cdef public str achVendID                       # 4 символа
+    cdef public int fsSelection                     # bit0 italic, bit5 bold, bit6 regular
+    cdef public int usFirstCharIndex
+    cdef public int usLastCharIndex
+    cdef public int sTypoAscender
+    cdef public int sTypoDescender
+    cdef public int sTypoLineGap
+    cdef public int usWinAscent
+    cdef public int usWinDescent
+    # v1+
+    cdef public long long ulCodePageRange1
+    cdef public long long ulCodePageRange2
+    # v2+
+    cdef public int sxHeight
+    cdef public int sCapHeight
+    cdef public int usDefaultChar
+    cdef public int usBreakChar
+    cdef public int usMaxContext
+    # v5+
+    cdef public int usLowerOpticalPointSize
+    cdef public int usUpperOpticalPointSize
+    @staticmethod
+    cdef OSH2 _from(bytes data)
+
 
 @cython.dataclasses.dataclass
-cdef class kern: pass
+cdef class kern:
+    cdef public int version
+    cdef public int n_tables
+    cdef public dict pairs                         # {(left_gid, right_gid): int16}
+    cpdef int lookup(self, int left, int right)
+    @staticmethod
+    cdef kern _from(bytes data)
 
 @cython.dataclasses.dataclass
-cdef class GPOS: pass
+cdef class GPOS:                                   # только header
+    cdef public int major_version
+    cdef public int minor_version
+    cdef public int script_list_offset
+    cdef public int feature_list_offset
+    cdef public int lookup_list_offset
+    @staticmethod
+    cdef GPOS _from(bytes data)
+
 
 @cython.dataclasses.dataclass
-cdef class GSUB: pass
+cdef class GSUB:                                   # только header
+    cdef public int major_version
+    cdef public int minor_version
+    cdef public int script_list_offset
+    cdef public int feature_list_offset
+    cdef public int lookup_list_offset
+    @staticmethod
+    cdef GSUB _from(bytes data)
 
 @cython.dataclasses.dataclass
-cdef class GDEF: pass
+cdef class GDEF:                                   # только header
+    cdef public int major_version
+    cdef public int minor_version
+    cdef public int glyph_class_def_offset
+    cdef public int attach_list_offset
+    cdef public int lig_caret_list_offset
+    cdef public int mark_attach_class_def_offset
+    cdef public int mark_glyph_sets_def_offset
+    @staticmethod
+    cdef GDEF _from(bytes data)
 
 @cython.dataclasses.dataclass
-cdef class cvt: pass
+cdef class cvt:                                    # Control Values (int16[])
+    cdef public list values
+    @staticmethod
+    cdef cvt _from(bytes data)
 
 @cython.dataclasses.dataclass
-cdef class fpgm: pass
+cdef class fpgm:                                   # Font Program (bytecode)
+    cdef public bytes code
+    @staticmethod
+    cdef fpgm _from(bytes data)
 
 @cython.dataclasses.dataclass
-cdef class prep: pass
+cdef class prep:                                   # Pre-Program (bytecode)
+    cdef public bytes code
+    @staticmethod
+    cdef prep _from(bytes data)
 
 @cython.dataclasses.dataclass
-cdef class gasp: pass
+cdef class gasp:
+    cdef public int version
+    cdef public list ranges                       # list[(ppem, flags)]
+    @staticmethod
+    cdef gasp _from(bytes data)
 
 @cython.dataclasses.dataclass
-cdef class DSIG: pass
+cdef class DSIG:
+    cdef public long long version
+    cdef public int num_signatures
+    cdef public int flags
+    cdef public list records                      # list[(format, length, offset)]
+    @staticmethod
+    cdef DSIG _from(bytes data)
 
 @cython.dataclasses.dataclass
-cdef class hdmx: pass
+cdef class hdmx:
+    cdef public int version
+    cdef public int num_records
+    cdef public list records                      # list[(pixel_size, max_width, list[int])]
+    @staticmethod
+    cdef hdmx _from(bytes data, int num_glyphs)
 
 @cython.dataclasses.dataclass
-cdef class LTSH: pass
+cdef class LTSH:
+    cdef public int version
+    cdef public list y_pels                       # list[int] длины numGlyphs
+    @staticmethod
+    cdef LTSH _from(bytes data)
 
 @cython.dataclasses.dataclass
-cdef class VDMX: pass
+cdef class VDMX:
+    cdef public int version
+    cdef public list ratios                       # list[(charset, x, yStart, yEnd)]
+    cdef public list groups                       # list[dict] с ключами start/end/entries
+    @staticmethod
+    cdef VDMX _from(bytes data)
 
 @cython.dataclasses.dataclass
-cdef class ttcf: pass
+cdef class ttcf:                                   # описание коллекции
+    cdef public long long version
+    cdef public int num_fonts
+    cdef public list offsets
+    @staticmethod
+    cdef ttcf _from(bytes data)
 
 @cython.dataclasses.dataclass
-cdef class EBLC: pass
+cdef class EBLC:                                   # только header (bitmap)
+    cdef public long long version
+    cdef public long long num_sizes
+    @staticmethod
+    cdef EBLC _from(bytes data)
 
 @cython.dataclasses.dataclass
-cdef class SVG: pass
+cdef class SVG:                                    # только header
+    cdef public int version
+    cdef public long long doc_list_offset
+    @staticmethod
+    cdef SVG _from(bytes data)
 
 @cython.dataclasses.dataclass
-cdef class COLR: pass
+cdef class COLR:                                   # v0 header
+    cdef public int version
+    cdef public int num_base_glyph_records
+    cdef public int num_layer_records
+    @staticmethod
+    cdef COLR _from(bytes data)

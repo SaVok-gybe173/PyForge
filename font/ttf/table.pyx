@@ -430,135 +430,125 @@ cdef class post: # PostScript-информация
 # Опциональные, но почти всегда присутствуют
 
 @cython.dataclasses.dataclass
-cdef class OSH2: # OS/2 (H = F+2) - метрики для Windows
-    """
-    Смещение    Размер	Тип	        Имя
-    0x00	    2	    uint16	    version
-    0x02	    2	    int16	    xAvgCharWidth
-    0x04	    2	    uint16	    usWeightClass
-    0x06	    2	    uint16	    usWidthClass
-    0x08	    2	    uint16	    fsType
-    0x0A	    2	    int16	    ySubscriptXSize
-    0x0C	    2	    int16	    ySubscriptYSize
-    0x0E	    2	    int16	    ySubscriptXOffset
-    0x10	    2	    int16	    ySubscriptYOffset
-    0x12	    2	    int16	    ySuperscriptXSize
-    0x14	    2	    int16	    ySuperscriptYSize
-    0x16	    2	    int16	    ySuperscriptXOffset
-    0x18	    2	    int16	    ySuperscriptYOffset
-    0x1A	    2	    int16	    yStrikeoutSize
-    0x1C	    2	    int16	    yStrikeoutPosition
-    0x1E	    2	    int16	    sFamilyClass
-    0x20	    10	    uint8[10]	panose
-    0x2A	    4	    uint32	    ulUnicodeRange1
-    0x2E	    4	    uint32	    ulUnicodeRange2
-    0x32	    4	    uint32	    ulUnicodeRange3
-    0x36	    4	    uint32	    ulUnicodeRange4
-    0x3A	    4	    -	        achVendID (4 символа)
-    0x3E	    2	    uint16	    fsSelection
-    0x40	    2	    uint16	    usFirstCharIndex
-    0x42	    2	    uint16	    usLastCharIndex
-    0x44	    2	    int16	    sTypoAscender
-    0x46	    2	    int16	    sTypoDescender
-    0x48	    2	    int16	    sTypoLineGap
-    0x4A	    2	    uint16	    usWinAscent
-    0x4C	    2	    uint16	    usWinDescent
-
-    Дальше зависит от version:
-    v0 - конец (78 байт)
-    v1 - добавляются ulCodePageRange1 (0x4E), ulCodePageRange2 (0x52) → 86 байт
-    v2 - добавляются sxHeight (0x56), sCapHeight (0x58), usDefaultChar (0x5A), usBreakChar (0x5C), usMaxContext (0x5E) → 96 байт
-    v3 - как v2 (не несёт новых полей)
-    v4 - + usLowerOpticalPointSize (0x60), usUpperOpticalPointSize (0x62) → 100 байт
-    """
-
+cdef class OSH2:
     @staticmethod
-    def _from(data: bytes) -> "OSH2":
-        """
-        Зачем нужна: без неё Windows не признаёт шрифт «полноценным» и не использует в некоторых местах.
-
-        Что внутри:
-            usWeightcdef class - 400 (normal), 700 (bold).
-            usWidthcdef class - 1..9, 5 = normal.
-            fsSelection - italic, bold, regular.
-            sTypoAscender / sTypoDescender / sTypoLineGap - альтернативные метрики строки.
-            usWinAscent / usWinDescent - метрики для Windows.
-            ulUnicodeRange1..4 - какие блоки Unicode поддерживаются.
-            panose - классификация стиля (для подбора похожих шрифтов).
-
-        Кто использует: 
-            Windows для выбора шрифта, для позиционирования. 
-            Для своего рендера не обязательна - метрики можно взять из hhea.
-        """
-        return OSH2()
+    cdef OSH2 _from(bytes data):
+        cdef int n = len(data)
+        if n < 78: raise ValueError(f"OS/2: too short ({n} bytes)")
+        cdef OSH2 o = OSH2()
+        o.version          = int.from_bytes(data[0x00:0x02], "big")
+        o.xAvgCharWidth    = int.from_bytes(data[0x02:0x04], "big", signed=True)
+        o.usWeightClass    = int.from_bytes(data[0x04:0x06], "big")
+        o.usWidthClass     = int.from_bytes(data[0x06:0x08], "big")
+        o.fsType           = int.from_bytes(data[0x08:0x0A], "big")
+        o.ySubscriptXSize  = int.from_bytes(data[0x0A:0x0C], "big", signed=True)
+        o.ySubscriptYSize  = int.from_bytes(data[0x0C:0x0E], "big", signed=True)
+        o.ySubscriptXOffset= int.from_bytes(data[0x0E:0x10], "big", signed=True)
+        o.ySubscriptYOffset= int.from_bytes(data[0x10:0x12], "big", signed=True)
+        o.ySuperscriptXSize= int.from_bytes(data[0x12:0x14], "big", signed=True)
+        o.ySuperscriptYSize= int.from_bytes(data[0x14:0x16], "big", signed=True)
+        o.ySuperscriptXOffset= int.from_bytes(data[0x16:0x18], "big", signed=True)
+        o.ySuperscriptYOffset= int.from_bytes(data[0x18:0x1A], "big", signed=True)
+        o.yStrikeoutSize   = int.from_bytes(data[0x1A:0x1C], "big", signed=True)
+        o.yStrikeoutPosition= int.from_bytes(data[0x1C:0x1E], "big", signed=True)
+        o.sFamilyClass     = int.from_bytes(data[0x1E:0x20], "big", signed=True)
+        o.panose           = data[0x20:0x2A]
+        o.ulUnicodeRange1  = int.from_bytes(data[0x2A:0x2E], "big")
+        o.ulUnicodeRange2  = int.from_bytes(data[0x2E:0x32], "big")
+        o.ulUnicodeRange3  = int.from_bytes(data[0x32:0x36], "big")
+        o.ulUnicodeRange4  = int.from_bytes(data[0x36:0x3A], "big")
+        o.achVendID        = data[0x3A:0x3E].decode("ASCII", errors="replace")
+        o.fsSelection      = int.from_bytes(data[0x3E:0x40], "big")
+        o.usFirstCharIndex = int.from_bytes(data[0x40:0x42], "big")
+        o.usLastCharIndex  = int.from_bytes(data[0x42:0x44], "big")
+        o.sTypoAscender    = int.from_bytes(data[0x44:0x46], "big", signed=True)
+        o.sTypoDescender   = int.from_bytes(data[0x46:0x48], "big", signed=True)
+        o.sTypoLineGap     = int.from_bytes(data[0x48:0x4A], "big", signed=True)
+        o.usWinAscent      = int.from_bytes(data[0x4A:0x4C], "big")
+        o.usWinDescent     = int.from_bytes(data[0x4C:0x4E], "big")
+        if o.version >= 1 and n >= 0x56:
+            o.ulCodePageRange1 = int.from_bytes(data[0x4E:0x52], "big")
+            o.ulCodePageRange2 = int.from_bytes(data[0x52:0x56], "big")
+        if o.version >= 2 and n >= 0x60:
+            o.sxHeight     = int.from_bytes(data[0x56:0x58], "big", signed=True)
+            o.sCapHeight   = int.from_bytes(data[0x58:0x5A], "big", signed=True)
+            o.usDefaultChar= int.from_bytes(data[0x5A:0x5C], "big")
+            o.usBreakChar  = int.from_bytes(data[0x5C:0x5E], "big")
+            o.usMaxContext = int.from_bytes(data[0x5E:0x60], "big")
+        if o.version >= 5 and n >= 0x64:
+            o.usLowerOpticalPointSize = int.from_bytes(data[0x60:0x62], "big")
+            o.usUpperOpticalPointSize = int.from_bytes(data[0x62:0x64], "big")
+        return o
 
 @cython.dataclasses.dataclass
-cdef class kern: # кернинг
+cdef class kern:
+    cpdef int lookup(self, int left, int right):
+        return self.pairs.get((left, right), 0)
+
     @staticmethod
-    def _from(data: bytes) -> "kern":
-        """
-        Зачем нужна: 
-            попарные сдвиги между глифами. 
-            Например, AV в большинстве шрифтов сближаются, потому что «A» и «V» можно подвинуть друг к другу.
-
-        Что внутри: 
-            таблица пар (left_glyph, right_glyph) → value. 
-            value прибавляется к advanceWidth левого глифа при рендере.
-
-        Кто использует: 
-            рендер - для качественной типографики. 
-            Без неё буквы стоят «по сетке», но всё равно читаемо. 
-
-        """
+    cdef kern _from(bytes data):
+        cdef kern k = kern()
+        k.version = int.from_bytes(data[0x00:0x02], "big")
+        k.n_tables = int.from_bytes(data[0x02:0x04], "big")
+        k.pairs = {}
+        cdef int pos = 0x04, i, length, coverage, fmt, n_pairs, pairs_pos, p
+        cdef int left, right, value
+        
+        for i in range(k.n_tables):
+            if pos + 6 > len(data): break
+            length   = int.from_bytes(data[pos+2:pos+4], "big")
+            coverage = int.from_bytes(data[pos+4:pos+6], "big")
+            fmt = coverage & 0xFF
+            if fmt == 0 and length >= 14 and pos + 14 <= len(data):
+                n_pairs = int.from_bytes(data[pos+6:pos+8], "big")
+                pairs_pos = pos + 14
+                for p in range(n_pairs):
+                    if pairs_pos + 6 > len(data): break
+                    left  = int.from_bytes(data[pairs_pos:pairs_pos+2], "big")
+                    right = int.from_bytes(data[pairs_pos+2:pairs_pos+4], "big")
+                    value = int.from_bytes(data[pairs_pos+4:pairs_pos+6], "big", signed=True)
+                    k.pairs[(left, right)] = value
+                    pairs_pos += 6
+            if length <= 0: break
+            pos += length
+        return k
 
 @cython.dataclasses.dataclass
 cdef class GPOS: # OpenType-позиционирование
     @staticmethod
-    def _from(data: bytes) -> "GPOS":
-        """
-        Зачем нужна: 
-            современная замена kern. 
-            Умеет не только попарный кернинг, но и сложное позиционирование: 
-                диакритика (например, «й» = «и» + breve), марки, курсивные наклоны.
-
-        Что внутри: 
-            сложная система lookup-таблиц с бинарным форматом. 
-            Гораздо сложнее kern.
-
-        Кто использует: 
-            cовременные шрифты с качественной типографикой.
-        """
-
+    cdef GPOS _from(bytes data):
+        return GPOS(
+            int.from_bytes(data[0x00:0x02], "big"),
+            int.from_bytes(data[0x02:0x04], "big"),
+            int.from_bytes(data[0x04:0x06], "big"),
+            int.from_bytes(data[0x06:0x08], "big"),
+            int.from_bytes(data[0x08:0x0A], "big"),
+        )
 @cython.dataclasses.dataclass
 cdef class GSUB: # OpenType-подстановки
     @staticmethod
-    def _from(data: bytes) -> "GSUB":
-        """
-        Зачем нужна: 
-            замены глифов. Лигатуры (fi → ﬁ), альтернативные формы, маленькие заглавные и т.д.
-
-        Что внутри: 
-            похоже на GPOS - lookup-таблицы.
-
-        Кто использует: 
-            продвинутая типографика.
-        """
+    cdef GSUB _from(bytes data):
+        return GSUB(
+            int.from_bytes(data[0x00:0x02], "big"),
+            int.from_bytes(data[0x02:0x04], "big"),
+            int.from_bytes(data[0x04:0x06], "big"),
+            int.from_bytes(data[0x06:0x08], "big"),
+            int.from_bytes(data[0x08:0x0A], "big"),
+        )
 
 @cython.dataclasses.dataclass
 cdef class GDEF: # классы глифов
     @staticmethod
-    def _from(data: bytes) -> "GDEF":
-        """
-        Зачем нужна: 
-            вспомогательная для GPOS и GSUB. 
-            Размечает глифы на категории: базовые, марки, лигатуры.
-
-        Что внутри: 
-            массив классов глифов и таблица атрибутов.
-
-        Кто использует: 
-            только GPOS/GSUB. Самостоятельного значения не имеет.
-        """
+    cdef GDEF _from(bytes data):
+        return GDEF(
+            int.from_bytes(data[0x00:0x02], "big"),
+            int.from_bytes(data[0x02:0x04], "big"),
+            int.from_bytes(data[0x04:0x06], "big"),
+            int.from_bytes(data[0x06:0x08], "big"),
+            int.from_bytes(data[0x08:0x0A], "big"),
+            int.from_bytes(data[0x0A:0x0C], "big"),
+            int.from_bytes(data[0x0C:0x0E], "big") if len(data) >= 0x0E else 0,
+        )
 
 # Опциональные, для хинтинга
 #
@@ -566,191 +556,177 @@ cdef class GDEF: # классы глифов
 # Реализовать его очень сложно (это интерпретатор байт-кода). 
 
 @cython.dataclasses.dataclass
-cdef class cvt: # Control Values Table
+cdef class cvt:
     @staticmethod
-    def _from(data: bytes) -> "cvt":
-        """
-        Зачем нужна: 
-            массив «опорных» вертикальных и горизонтальных значений (высоты штрихов, положение baseline). 
-            Хинтинг-программа использует их как эталоны.
-
-        Что внутри: 
-            массив int16
-        """    
+    cdef cvt _from(bytes data):
+        cdef int n = len(data) // 2
+        cdef list vals = []
+        cdef int i
+        for i in range(n):
+            vals.append(int.from_bytes(data[i*2:i*2+2], "big", signed=True))
+        return cvt(vals)
 
 @cython.dataclasses.dataclass
-cdef class fpgm: #  Font Program
+cdef class fpgm:
     @staticmethod
-    def _from(data: bytes) -> "fpgm":
-        """
-        Зачем нужна: 
-            байт-код, который выполняется один раз при загрузке шрифта. 
-            Определяет вспомогательные функции, настраивает переменные для хинтинга.
-
-        Что внутри: 
-            байт-код для виртуальной машины TrueType.
-        """
+    cdef fpgm _from(bytes data):
+        return fpgm(bytes(data))
 
 @cython.dataclasses.dataclass
-cdef class prep: # Pre-Program
+cdef class prep:
     @staticmethod
-    def _from(data: bytes) -> "prep":
-        """
-        Зачем нужна: 
-            байт-код, который выполняется при каждом размере шрифта. 
-            Настраивает control values под конкретный ppem (пикселей на em).
+    cdef prep _from(bytes data):
+        return prep(bytes(data))
 
-        Что внутри: 
-            байт-код.
-        """
 @cython.dataclasses.dataclass
 cdef class gasp:
     @staticmethod
-    def _from(data: bytes) -> "gasp":
-        """
-        Зачем нужна: 
-            говорит рендереру, для каких размеров применять хинтинг, для каких - сглаживание.
-
-        Что внутри: 
-            массив пар (размер, флаги). 
-
-        Флаги: 
-            применять ли grid-fitting, применять ли сглаживание.
-
-        Кто использует: 
-            системный рендерер.
-        """
+    cdef gasp _from(bytes data):
+        cdef int v = int.from_bytes(data[0x00:0x02], "big")
+        cdef int n = int.from_bytes(data[0x02:0x04], "big")
+        cdef list r = []
+        cdef int i, off
+        for i in range(n):
+            off = 0x04 + i * 4
+            if off + 4 > len(data): break
+            r.append((
+                int.from_bytes(data[off:off+2], "big"),
+                int.from_bytes(data[off+2:off+4], "big"),
+            ))
+        return gasp(v, r)
 
 # Опциональные, специальные
 
 @cython.dataclasses.dataclass
-cdef class DSIG: # цифровая подпись
+cdef class DSIG:
     @staticmethod
-    def _from(data: bytes) -> "DSIG":
-        """
-        Зачем нужна: 
-            подтверждает, что шрифт не был изменён после выпуска. 
-            Криптографическая подпись.
-
-        Что внутри: 
-            записи с форматом, длиной и смещением подписи. 
-            Сами подписи - отдельные блоки данных.
-
-        Кто использует: 
-            системы проверки легитимности шрифта.
-        """
+    cdef DSIG _from(bytes data):
+        cdef long long v = int.from_bytes(data[0x00:0x04], "big")
+        cdef int n      = int.from_bytes(data[0x04:0x06], "big")
+        cdef int fl     = int.from_bytes(data[0x06:0x08], "big")
+        cdef list recs = []
+        cdef int i, off
+        for i in range(n):
+            off = 0x08 + i * 12
+            if off + 12 > len(data): break
+            recs.append((
+                int.from_bytes(data[off    :off + 4], "big"),
+                int.from_bytes(data[off + 4:off + 8], "big"),
+                int.from_bytes(data[off + 8:off + 12], "big"),
+            ))
+        return DSIG(v, n, fl, recs)
 
 @cython.dataclasses.dataclass
 cdef class hdmx:
     @staticmethod
-    def _from(data: bytes) -> "hdmx": # Horizontal Device Metrics
-        """
-        Зачем нужна: 
-            заранее посчитанные ширины глифов для конкретных ppem. 
-            Ускоряет рендеринг на старых системах.
-
-        Что внутри: 
-            для каждого размера - массив ширин.
-
-        Кто использует: 
-            старые Windows. 
-            Современный рендер обходится.
-        """
+    cdef hdmx _from(bytes data, int num_glyphs):
+        cdef int v = int.from_bytes(data[0x00:0x02], "big")
+        cdef int n = int.from_bytes(data[0x02:0x04], "big", signed=True)
+        if n < 0: n = 0
+        cdef int rec_size = int.from_bytes(data[0x04:0x08], "big", signed=True)
+        cdef list recs = []
+        cdef int i, j, base, pix, mw
+        cdef list widths
+        for i in range(n):
+            base = 0x08 + i * rec_size
+            if base + rec_size > len(data): break
+            pix = data[base]
+            mw  = data[base + 1]
+            widths = []
+            for j in range(num_glyphs):
+                if base + 2 + j >= len(data): break
+                widths.append(data[base + 2 + j])
+            recs.append((pix, mw, widths))
+        return hdmx(v, n, recs)
 
 @cython.dataclasses.dataclass
 cdef class LTSH: # Linear Threshold
     @staticmethod
-    def _from(data: bytes) -> "LTSH":
-        """
-        Зачем нужна: 
-            говорит, с какого размера глиф можно рендерить «линейно», без хинтинга.
-
-        Что внутри: 
-            массив порогов на каждый глиф.
-
-        Кто использует: 
-            вместе с хинтингом.
-        """
+    cdef LTSH _from(bytes data):
+        cdef int v = int.from_bytes(data[0x00:0x02], "big")
+        cdef int n = int.from_bytes(data[0x02:0x04], "big")
+        cdef list y = []
+        cdef int i
+        for i in range(n):
+            if 0x04 + i >= len(data): break
+            y.append(data[0x04 + i])
+        return LTSH(v, y)
 
 @cython.dataclasses.dataclass
 cdef class VDMX: #  Vertical Device Metrics
     @staticmethod
-    def _from(data: bytes) -> "VDMX":
-        """
-        Зачем нужна: 
-            заранее посчитанные вертикальные метрики для конкретных размеров. 
-            Нужна для правильного межстрочного расстояния на малых размерах.
-
-        Что внутри: 
-            сложная структура из групп размеров и значений.
-
-        Кто использует: 
-            Windows для вертикального позиционирования.
-        """
+    cdef VDMX _from(bytes data):
+        cdef int v         = int.from_bytes(data[0x00:0x02], "big")
+        cdef int num_recs  = int.from_bytes(data[0x02:0x04], "big")
+        cdef int num_rat   = int.from_bytes(data[0x04:0x06], "big")
+        cdef list ratios = []
+        cdef int i, off, start, end, recs, ent_off, j
+        cdef list groups = []
+        for i in range(num_rat):
+            off = 0x06 + 4 * i
+            if off + 4 > len(data): break
+            ratios.append((data[off], data[off+1], data[off+2], data[off+3]))
+        for i in range(num_rat):
+            off = 0x06 + 4 * num_rat + 2 * i
+            if off + 2 > len(data): break
+            start = int.from_bytes(data[off:off+2], "big")
+            if start + 4 > len(data): continue
+            recs = int.from_bytes(data[start  :start+2], "big")
+            end  = data[start + 2]
+            # start уже содержит: recs(2), startsz(1), endsz(1) -> entries с offset+4
+            entries = []
+            ent_off = start + 4
+            for j in range(recs):
+                if ent_off + 6 > len(data): break
+                entries.append((
+                    data[ent_off],                                                     # yPelHeight
+                    int.from_bytes(data[ent_off+1:ent_off+3], "big", signed=True),     # yMax
+                    int.from_bytes(data[ent_off+3:ent_off+5], "big", signed=True),     # yMin
+                ))
+                ent_off += 6
+            groups.append({"start": end, "entries": entries})
+        return VDMX(v, ratios, groups)
 
 @cython.dataclasses.dataclass
 cdef class ttcf: # TTC / ttcf - TrueType Collection
     @staticmethod
-    def _from(data: bytes) -> "ttcf":
-        """
-        Зачем нужна: 
-            позволяет в одном файле хранить несколько шрифтов, 
-            разделяющих общие таблицы (например, Regular, Bold, Italic - все используют один glyf, но разные hmtx и head).
-
-        Что внутри: 
-            список offset до Font Directory каждого шрифта.
-
-        Кто использует: 
-            системы для экономии места. 
-        Для парсера: 
-            если видишь sfntVersion = 'ttcf', значит файл - коллекция, и работать надо чуть иначе.
-        """
+    cdef ttcf _from(bytes data):
+        cdef long long v = int.from_bytes(data[0x04:0x08], "big")
+        cdef int n       = int.from_bytes(data[0x08:0x0C], "big")
+        cdef list offs = []
+        cdef int i
+        for i in range(n):
+            if 0x0C + 4*i + 4 > len(data): break
+            offs.append(int.from_bytes(data[0x0C + 4*i : 0x10 + 4*i], "big"))
+        return ttcf(v, n, offs)
+        
 @cython.dataclasses.dataclass
 cdef class EBLC: # EBLC / EBDT - встроенные bitmap-глифы
     @staticmethod
-    def _from(data: bytes) -> "EBLC":
-        """
-        Зачем нужна: 
-            шрифт может содержать готовые картинки глифов для мелких размеров (не контуры, а пиксели). 
-            Рендерер тогда просто берёт картинку, не растеризует.
-
-        Что внутри: 
-            метрики (EBLC) и сами битмапы (EBDT) или их сжатые варианты (EBSC, CBDT, CBLC).
-
-        Кто использует: 
-            рендереры для повышения чёткости на малых размерах. 
-        """
+    cdef EBLC _from(bytes data):
+        return EBLC(
+            int.from_bytes(data[0x00:0x04], "big"),
+            int.from_bytes(data[0x04:0x08], "big"),
+        )
 
 @cython.dataclasses.dataclass
 cdef class SVG: # SVG-глифы
     @staticmethod
-    def _from(data: bytes) -> "SVG":
-        """
-        Зачем нужна: 
-            глифы описываются как SVG. 
-            Полезно для цветных и сложных шрифтов (иконки, эмодзи).
+    cdef SVG _from(bytes data):
+        return SVG(
+            int.from_bytes(data[0x00:0x02], "big"),
+            int.from_bytes(data[0x02:0x06], "big"),
+        )
 
-        Что внутри: 
-            таблица с SVG-документами для глифов.
-
-        Кто использует: 
-            современные браузеры для цветных шрифтов.
-        """
 @cython.dataclasses.dataclass
 cdef class COLR: # COLR / CPAL - цветные глифы
     @staticmethod
-    def _from(data: bytes) -> "COLR":
-        """
-        Зачем нужна: 
-            для эмодзи и иконок. 
-            COLR описывает, как собрать цветной глиф из слоёв, CPAL - палитру цветов.
-
-        Что внутри: 
-            слоистые описания + цвета.
-
-        Кто использует: 
-            рендерер эмодзи.
-        """
+    cdef COLR _from(bytes data):
+        return COLR(
+            int.from_bytes(data[0x00:0x02], "big"),
+            int.from_bytes(data[0x02:0x04], "big"),
+            int.from_bytes(data[0x0C:0x0E], "big"),
+        )
 
 #   Минимум для базового рендера текста:
 #   Таблица	    Зачем

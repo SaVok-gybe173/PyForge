@@ -200,6 +200,137 @@ cdef tuple _render_glyph_uncached(Font font, int glyph_id, int size_px,
     return (surface, offset_x, offset_y)
 
 
+cdef tuple _finalize(list placements):
+    """placements: list[(Surface, gx, gy)] в абсолютных координатах."""
+    cdef int min_x = 0, min_y = 0, max_x = 0, max_y = 0
+    cdef bint first = True
+    cdef object surf
+    cdef int gx, gy, w, h
+
+    for (surf, gx, gy) in placements:
+        w = surf.width; h = surf.height
+        if first:
+            min_x, min_y, max_x, max_y = gx, gy, gx + w, gy + h
+            first = False
+        else:
+            if gx < min_x:       min_x = gx
+            if gy < min_y:       min_y = gy
+            if gx + w > max_x:   max_x = gx + w
+            if gy + h > max_y:   max_y = gy + h
+    if first:
+        return (None, 0)
+
+    cdef int surf_w = max_x - min_x
+    cdef int surf_h = max_y - min_y
+    cdef object out = Surface((surf_w, surf_h), flags=SRCALPHA)
+    out.fill((0, 0, 0, 0))
+
+    cdef int px, py, gx_px, gy_px, s_w, s_h
+    cdef tuple pix
+    for (surf, gx, gy) in placements:
+        gx_px = gx - min_x
+        gy_px = gy - min_y
+        s_w = surf.width; s_h = surf.height
+        for py in range(s_h):
+            for px in range(s_w):
+                pix = surf.get_at((px, py))
+                if pix[3]:
+                    out.set_at((gx_px + px, gy_px + py), pix)
+    return (out, -min_y)
+
+
+cdef int _measure_chars(Font font, str text, int size_px, int tracking):
+    cdef int w = 0, i, adv
+    for i in range(len(text)):
+        adv = _get_advance(font, font._cmap.lookup(ord(text[i])), size_px)
+        w += adv
+        if i > 0:
+            w += tracking
+    return w
+
+
+cdef list _hard_break(Font font, str word, int size_px,
+                      int max_width, int tracking):
+    cdef list pieces = []
+    cdef str cur = ""
+    cdef int cur_w = 0, adv, i
+    for i in range(len(word)):
+        adv = _get_advance(font, font._cmap.lookup(ord(word[i])), size_px)
+        if cur:
+            adv += tracking
+        if cur and cur_w + adv > max_width:
+            pieces.append(cur)
+            cur = word[i]
+            cur_w = _get_advance(font, font._cmap.lookup(ord(word[i])), size_px)
+        else:
+            cur += word[i]
+            cur_w += adv
+    if cur:
+        pieces.append(cur)
+    if not pieces:
+        pieces = [""]
+    return pieces
+
+
+cdef list _wrap_text(Font font, str text, int size_px,
+                     int max_width, int tracking):
+    if max_width <= 0:
+        return [text]
+    cdef list lines = []
+    cdef list cur = []
+    cdef int cur_w = 0, word_w, sep_w
+    cdef int space_adv = _get_advance(font, font._cmap.lookup(0x20), size_px)
+    cdef list pieces
+    cdef str word, p
+    for word in text.split(" "):
+        word_w = _measure_chars(font, word, size_px, tracking)
+        if not cur:
+            if word_w > max_width:
+                pieces = _hard_break(font, word, size_px, max_width, tracking)
+                for p in pieces[:-1]:
+                    lines.append(p)
+                cur = [pieces[-1]]
+                cur_w = _measure_chars(font, pieces[-1], size_px, tracking)
+            else:
+                cur = [word]; cur_w = word_w
+        else:
+            sep_w = space_adv + tracking
+            if cur_w + sep_w + word_w <= max_width:
+                cur.append(word); cur_w += sep_w + word_w
+            else:
+                lines.append(" ".join(cur))
+                if word_w > max_width:
+                    pieces = _hard_break(font, word, size_px, max_width, tracking)
+                    for p in pieces[:-1]:
+                        lines.append(p)
+                    cur = [pieces[-1]]
+                    cur_w = _measure_chars(font, pieces[-1], size_px, tracking)
+                else:
+                    cur = [word]; cur_w = word_w
+    if cur:
+        lines.append(" ".join(cur))
+    if not lines:
+        lines = [""]
+    return lines
+
+
+cdef bint _is_emoji_cp(int cp):
+    return (
+        (0x1F000 <= cp <= 0x1F02F) or (0x1F0A0 <= cp <= 0x1F0FF) or
+        (0x1F300 <= cp <= 0x1F5FF) or (0x1F600 <= cp <= 0x1F64F) or
+        (0x1F680 <= cp <= 0x1F6FF) or (0x1F700 <= cp <= 0x1F77F) or
+        (0x1F780 <= cp <= 0x1F7FF) or (0x1F900 <= cp <= 0x1F9FF) or
+        (0x1FA00 <= cp <= 0x1FA6F) or (0x1FA70 <= cp <= 0x1FAFF) or
+        (0x2600  <= cp <= 0x27BF)  or (0x1F1E6 <= cp <= 0x1F1FF)
+    )
+
+
+cdef bint _is_emoji_modifier(int cp):
+    return (
+        (0x1F3FB <= cp <= 0x1F3FF) or (cp == 0x200D) or
+        (cp == 0x20E3) or (0xFE00 <= cp <= 0xFE0F)
+    )
+
 # LRU кеш отрендеренных глифов
 
 cdef dict _glyph_cache = {}
@@ -281,15 +412,20 @@ cpdef tuple render_text(Font font, str text, int size_px, tuple color,
     cdef object surf
     cdef bint first = True
 
-    cdef cmap cmap = font._cmap
+    cdef cmap char_map = font._cmap
 
     for i in range(len(text)):
         code = <int>ord(text[i])
         try:
-            gid = font._cmap.lookup(code)
+            gid = char_map.lookup(code)
         except Exception:
             gid = 0
         if gid == 0 and text[i] != ' ':
+            adv = _get_advance(font, 0, size_px)
+            glyphs.append((0, x, None))
+            x += adv
+            if i < len(text) - 1:
+                x += tracking
             continue
 
         rendered = render_glyph(font, gid, size_px, color, ss)
@@ -311,7 +447,9 @@ cpdef tuple render_text(Font font, str text, int size_px, tuple color,
                 if gy + h > max_y:     max_y = gy + h
 
         glyphs.append((gid, x, rendered))
-        x += adv + tracking
+        x += adv
+        if i < len(text) - 1:
+            x += tracking
 
     if first:
         return (None, 0)
@@ -338,3 +476,120 @@ cpdef tuple render_text(Font font, str text, int size_px, tuple color,
                     out.set_at((gx_px + px, gy_px + py), pix)
 
     return (out, -min_y)
+
+
+cpdef tuple render_text_mono(Font font, str text, int size_px, tuple color,
+                             int cell_width=0, int ss=4, int tracking=0):
+    cdef int i, gid, adv, max_adv = 0
+    cdef list gids = []
+    cdef list advances = []
+    for i in range(len(text)):
+        gid = font._cmap.lookup(ord(text[i]))
+        adv = _get_advance(font, gid, size_px)
+        gids.append(gid); advances.append(adv)
+        if adv > max_adv: max_adv = adv
+    cdef int cell_w = cell_width if cell_width > 0 else max_adv
+    cdef list placements = []
+    cdef int x = 0, off
+    cdef tuple rendered
+    cdef object surf
+    for i in range(len(text)):
+        gid = gids[i]; adv = advances[i]
+        rendered = render_glyph(font, gid, size_px, color, ss)
+        if rendered:
+            surf = rendered[0]
+            off = (cell_w - adv) // 2
+            placements.append((surf, x + off + int(rendered[1]),
+                               int(-rendered[2])))
+        x += cell_w + tracking
+    return _finalize(placements)
+
+
+cpdef tuple render_text_wrapped(Font font, str text, int size_px, tuple color,
+                                int max_width, int ss=4, int tracking=0,
+                                int line_height=0):
+    cdef list lines = _wrap_text(font, text, size_px, max_width, tracking)
+    cdef int lh = line_height
+    if lh <= 0:
+        lh = <int>ceil((font._hhea.ascender - font._hhea.descender)
+                       * size_px / font._head.unitsPerEm)
+        if lh <= 0: lh = size_px
+    cdef list placements = []
+    cdef int line_y = 0, i, j, gid, adv, x
+    cdef tuple rendered
+    cdef object surf
+    cdef str line
+    for i in range(len(lines)):
+        line = lines[i]; x = 0
+        for j in range(len(line)):
+            gid = font._cmap.lookup(ord(line[j]))
+            adv = _get_advance(font, gid, size_px)
+            rendered = render_glyph(font, gid, size_px, color, ss)
+            if rendered:
+                surf = rendered[0]
+                placements.append((surf, x + int(rendered[1]),
+                                   line_y + int(-rendered[2])))
+            x += adv + tracking
+        line_y += lh
+    cdef tuple res = _finalize(placements)
+    return (res[0], res[1], lines)
+
+
+cpdef tuple render_text_emoji(Font font, Font emoji_font, str text, int size_px,
+                              tuple color, int ss=4, int tracking=0):
+    cdef list placements = []
+    cdef int i, cp, gid, gid_e, x = 0, adv
+    cdef Font src
+    cdef bint is_emoji
+    cdef tuple rendered
+    cdef object surf
+    for i in range(len(text)):
+        cp = ord(text[i])
+        if _is_emoji_modifier(cp):
+            continue
+        is_emoji = _is_emoji_cp(cp)
+        src = font; gid = 0
+        if emoji_font is not None and is_emoji:
+            gid_e = emoji_font._cmap.lookup(cp)
+            if gid_e != 0:
+                src = emoji_font; gid = gid_e
+            else:
+                gid = font._cmap.lookup(cp)
+        else:
+            gid = font._cmap.lookup(cp)
+            if gid == 0 and emoji_font is not None:
+                gid_e = emoji_font._cmap.lookup(cp)
+                if gid_e != 0:
+                    src = emoji_font; gid = gid_e
+        adv = _get_advance(src, gid, size_px)
+        rendered = render_glyph(src, gid, size_px, color, ss)
+        if rendered:
+            surf = rendered[0]
+            placements.append((surf, x + int(rendered[1]), int(-rendered[2])))
+        x += adv + tracking
+    return _finalize(placements)
+
+
+cpdef tuple measure_text(Font font, str text, int size_px, int tracking=0):
+    cdef int w = _measure_chars(font, text, size_px, tracking)
+    cdef double scale = <double>size_px / font._head.unitsPerEm
+    cdef int ascent  = <int>ceil( font._hhea.ascender * scale)
+    cdef int descent = <int>ceil(-font._hhea.descender * scale)
+    return (w, ascent + descent, ascent)
+
+
+cpdef tuple measure_text_mono(Font font, str text, int size_px,
+                              int cell_width=0, int tracking=0):
+    cdef int i, gid, adv, max_adv = 0
+    if cell_width <= 0:
+        for i in range(len(text)):
+            gid = font._cmap.lookup(ord(text[i]))
+            adv = _get_advance(font, gid, size_px)
+            if adv > max_adv: max_adv = adv
+        cell_width = max_adv
+    cdef int n = len(text)
+    cdef int total_w = (cell_width * n + tracking * (n - 1)) if n > 0 else 0
+    cdef double scale = <double>size_px / font._head.unitsPerEm
+    cdef int ascent  = <int>ceil( font._hhea.ascender * scale)
+    cdef int descent = <int>ceil(-font._hhea.descender * scale)
+    return (total_w, ascent + descent, ascent)

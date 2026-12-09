@@ -435,49 +435,47 @@ cdef class OSH2:
     cdef OSH2 _from(bytes data):
         cdef int n = len(data)
         if n < 78: raise ValueError(f"OS/2: too short ({n} bytes)")
-        cdef OSH2 o = OSH2()
-        o.version          = int.from_bytes(data[0x00:0x02], "big")
-        o.xAvgCharWidth    = int.from_bytes(data[0x02:0x04], "big", signed=True)
-        o.usWeightClass    = int.from_bytes(data[0x04:0x06], "big")
-        o.usWidthClass     = int.from_bytes(data[0x06:0x08], "big")
-        o.fsType           = int.from_bytes(data[0x08:0x0A], "big")
-        o.ySubscriptXSize  = int.from_bytes(data[0x0A:0x0C], "big", signed=True)
-        o.ySubscriptYSize  = int.from_bytes(data[0x0C:0x0E], "big", signed=True)
-        o.ySubscriptXOffset= int.from_bytes(data[0x0E:0x10], "big", signed=True)
-        o.ySubscriptYOffset= int.from_bytes(data[0x10:0x12], "big", signed=True)
-        o.ySuperscriptXSize= int.from_bytes(data[0x12:0x14], "big", signed=True)
-        o.ySuperscriptYSize= int.from_bytes(data[0x14:0x16], "big", signed=True)
-        o.ySuperscriptXOffset= int.from_bytes(data[0x16:0x18], "big", signed=True)
-        o.ySuperscriptYOffset= int.from_bytes(data[0x18:0x1A], "big", signed=True)
-        o.yStrikeoutSize   = int.from_bytes(data[0x1A:0x1C], "big", signed=True)
-        o.yStrikeoutPosition= int.from_bytes(data[0x1C:0x1E], "big", signed=True)
-        o.sFamilyClass     = int.from_bytes(data[0x1E:0x20], "big", signed=True)
-        o.panose           = data[0x20:0x2A]
-        o.ulUnicodeRange1  = int.from_bytes(data[0x2A:0x2E], "big")
-        o.ulUnicodeRange2  = int.from_bytes(data[0x2E:0x32], "big")
-        o.ulUnicodeRange3  = int.from_bytes(data[0x32:0x36], "big")
-        o.ulUnicodeRange4  = int.from_bytes(data[0x36:0x3A], "big")
-        o.achVendID        = data[0x3A:0x3E].decode("ASCII", errors="replace")
-        o.fsSelection      = int.from_bytes(data[0x3E:0x40], "big")
-        o.usFirstCharIndex = int.from_bytes(data[0x40:0x42], "big")
-        o.usLastCharIndex  = int.from_bytes(data[0x42:0x44], "big")
-        o.sTypoAscender    = int.from_bytes(data[0x44:0x46], "big", signed=True)
-        o.sTypoDescender   = int.from_bytes(data[0x46:0x48], "big", signed=True)
-        o.sTypoLineGap     = int.from_bytes(data[0x48:0x4A], "big", signed=True)
-        o.usWinAscent      = int.from_bytes(data[0x4A:0x4C], "big")
-        o.usWinDescent     = int.from_bytes(data[0x4C:0x4E], "big")
-        if o.version >= 1 and n >= 0x56:
-            o.ulCodePageRange1 = int.from_bytes(data[0x4E:0x52], "big")
-            o.ulCodePageRange2 = int.from_bytes(data[0x52:0x56], "big")
-        if o.version >= 2 and n >= 0x60:
-            o.sxHeight     = int.from_bytes(data[0x56:0x58], "big", signed=True)
-            o.sCapHeight   = int.from_bytes(data[0x58:0x5A], "big", signed=True)
-            o.usDefaultChar= int.from_bytes(data[0x5A:0x5C], "big")
-            o.usBreakChar  = int.from_bytes(data[0x5C:0x5E], "big")
-            o.usMaxContext = int.from_bytes(data[0x5E:0x60], "big")
-        if o.version >= 5 and n >= 0x64:
-            o.usLowerOpticalPointSize = int.from_bytes(data[0x60:0x62], "big")
-            o.usUpperOpticalPointSize = int.from_bytes(data[0x62:0x64], "big")
+        cdef OSH2 o = OSH2(
+            int.from_bytes(data[0x00:0x02], "big"),
+            int.from_bytes(data[0x02:0x04], "big", signed=True),
+            int.from_bytes(data[0x04:0x06], "big"),
+            int.from_bytes(data[0x06:0x08], "big"),
+            int.from_bytes(data[0x08:0x0A], "big"),
+            int.from_bytes(data[0x0A:0x0C], "big", signed=True),
+            int.from_bytes(data[0x0C:0x0E], "big", signed=True),
+            int.from_bytes(data[0x0E:0x10], "big", signed=True),
+            int.from_bytes(data[0x10:0x12], "big", signed=True),
+            int.from_bytes(data[0x12:0x14], "big", signed=True),
+            int.from_bytes(data[0x14:0x16], "big", signed=True),
+            int.from_bytes(data[0x16:0x18], "big", signed=True),
+            int.from_bytes(data[0x18:0x1A], "big", signed=True),
+            int.from_bytes(data[0x1A:0x1C], "big", signed=True),
+            int.from_bytes(data[0x1C:0x1E], "big", signed=True),
+            int.from_bytes(data[0x1E:0x20], "big", signed=True),
+            data[0x20:0x2A],
+            int.from_bytes(data[0x2A:0x2E], "big"),
+            int.from_bytes(data[0x2E:0x32], "big"),
+            int.from_bytes(data[0x32:0x36], "big"),
+            int.from_bytes(data[0x36:0x3A], "big"),
+            data[0x3A:0x3E].decode("ASCII", errors="replace"),
+            int.from_bytes(data[0x3E:0x40], "big"),
+            int.from_bytes(data[0x40:0x42], "big"),
+            int.from_bytes(data[0x42:0x44], "big"),
+            int.from_bytes(data[0x44:0x46], "big", signed=True),
+            int.from_bytes(data[0x46:0x48], "big", signed=True),
+            int.from_bytes(data[0x48:0x4A], "big", signed=True),
+            int.from_bytes(data[0x4A:0x4C], "big"),
+            int.from_bytes(data[0x4C:0x4E], "big"),
+            (int.from_bytes(data[0x4E:0x52], "big") if o.version >= 1 and n >= 0x56 else 0),
+            (int.from_bytes(data[0x52:0x56], "big") if o.version >= 1 and n >= 0x56 else 0),
+            (int.from_bytes(data[0x56:0x58], "big", signed=True) if o.version >= 2 and n >= 0x60 else 0),
+            (int.from_bytes(data[0x58:0x5A], "big", signed=True) if o.version >= 2 and n >= 0x60 else 0),
+            (int.from_bytes(data[0x5A:0x5C], "big") if o.version >= 2 and n >= 0x60 else 0),
+            (int.from_bytes(data[0x5C:0x5E], "big") if o.version >= 2 and n >= 0x60 else 0),
+            (int.from_bytes(data[0x5E:0x60], "big") if o.version >= 2 and n >= 0x60 else 0),
+            (int.from_bytes(data[0x60:0x62], "big") if o.version >= 5 and n >= 0x64 else 0),
+            (int.from_bytes(data[0x62:0x64], "big") if o.version >= 5 and n >= 0x64 else 0),
+        )
         return o
 
 @cython.dataclasses.dataclass

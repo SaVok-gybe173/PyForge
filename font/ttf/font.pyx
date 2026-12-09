@@ -1,11 +1,16 @@
-from .table cimport FontDirectory, head, maxp, loca, glyf, cmap, hhea, hmtx, name
+from .table cimport (FontDirectory, head, maxp, loca, glyf, cmap, hhea, hmtx, name,
+                     OSH2, kern, cvt, fpgm, prep, gasp, DSIG, hdmx, LTSH, VDMX,
+                     GPOS, GSUB, GDEF, COLR, SVG, EBLC, ttcf)
 
 cdef class Font:
     def __cinit__(self):
         self.sfntVersion = 0x00010000
 
-    def __init__(self, file: str | None = None):
-        if isinstance(file, str): self.load(<str>file)
+    def __init__(self, file: str | None = None, collection_index: int = 0):
+            self.collection_index = collection_index
+            self.collection_size = 1
+            if isinstance(file, str):
+                self.load(<str>file)
 
     cpdef tuple layout(self, str text, double font_size, double start_x):
         """
@@ -42,22 +47,33 @@ cdef class Font:
 
     cpdef void load(self, str file):
         cdef bytes data
-        with open(file, 'r+b') as f:
+        with open(file, 'rb') as f:
             data = f.read()
 
+        # коллекция TrueType
+        cdef Py_ssize_t table_offset = 0
+        cdef ttcf coll
+        if data[0:4] == b'ttcf':
+            coll = ttcf._from(data)
+            self.collection_size = coll.num_fonts
+            if self.collection_index < 0 or self.collection_index >= coll.num_fonts:
+                self.collection_index = 0
+            table_offset = coll.offsets[self.collection_index]
+
         # 0x0000 : 0x000C
-        self.sfntVersion =      int.from_bytes(data[0x00 : 0x04], "big")
-        self.numTables =        int.from_bytes(data[0x04 : 0x06], "big")
-        self.searchRange =      int.from_bytes(data[0x06 : 0x08], "big")
-        self.entrySelector =    int.from_bytes(data[0x08 : 0x0A], "big")
-        self.rangeShift =       int.from_bytes(data[0x0A : 0x0C], "big")
+        self.sfntVersion   = int.from_bytes(data[table_offset + 0x00 : table_offset + 0x04], "big")
+        self.numTables     = int.from_bytes(data[table_offset + 0x04 : table_offset + 0x06], "big")
+        self.searchRange   = int.from_bytes(data[table_offset + 0x06 : table_offset + 0x08], "big")
+        self.entrySelector = int.from_bytes(data[table_offset + 0x08 : table_offset + 0x0A], "big")
+        self.rangeShift    = int.from_bytes(data[table_offset + 0x0A : table_offset + 0x0C], "big")
 
         # 0x000C : 0x000C + 16*numTables
-        cdef Py_ssize_t need = 0x000C + 16 * self.numTables
+        cdef Py_ssize_t dir_start = table_offset + 0x0C
+        cdef Py_ssize_t need = dir_start + 16 * self.numTables
         if len(data) < need:
             raise ValueError(f"Font too short: need {need}, got {len(data)}")
 
-        cdef bytes table_dir = data[0x000C:need]
+        cdef bytes table_dir = data[dir_start:need]
         cdef list[FontDirectory] tableRecord = [
             FontDirectory(
                 table_dir[i:i + 4].decode('ASCII'),
@@ -123,5 +139,87 @@ cdef class Font:
             self._name = name._from(
                 data[names.offset : names.offset + names.length]
             )
+        
+        if "OS/2" in self.tableRecord:
+            d = self.tableRecord["OS/2"]
+            self._osh2 = OSH2._from(data[d.offset : d.offset + d.length]
+            )
+
+        if "kern" in self.tableRecord:
+            d = self.tableRecord["kern"]
+            self._kern = kern._from(data[d.offset : d.offset + d.length]
+            )
+
+        if "cvt " in self.tableRecord:
+            d = self.tableRecord["cvt "]
+            self._cvt = cvt._from(data[d.offset : d.offset + d.length]
+            )
+
+        if "fpgm" in self.tableRecord:
+            d = self.tableRecord["fpgm"]
+            self._fpgm = fpgm._from(data[d.offset : d.offset + d.length]
+            )
+
+        if "prep" in self.tableRecord:
+            d = self.tableRecord["prep"]
+            self._prep = prep._from(data[d.offset : d.offset + d.length]
+            )
+
+        if "gasp" in self.tableRecord:
+            d = self.tableRecord["gasp"]
+            self._gasp = gasp._from(data[d.offset : d.offset + d.length]
+            )
+
+        if "DSIG" in self.tableRecord:
+            d = self.tableRecord["DSIG"]
+            self._dsig = DSIG._from(data[d.offset : d.offset + d.length]
+            )
+
+        if "hdmx" in self.tableRecord and self._maxp is not None:
+            d = self.tableRecord["hdmx"]
+            self._hdmx = hdmx._from(
+                data[d.offset : d.offset + d.length], self._maxp.numGlyphs
+                )
+
+        if "LTSH" in self.tableRecord:
+            d = self.tableRecord["LTSH"]
+            self._ltsh = LTSH._from(data[d.offset : d.offset + d.length]
+            )
+
+        if "VDMX" in self.tableRecord:
+            d = self.tableRecord["VDMX"]
+            self._vdmx = VDMX._from(data[d.offset : d.offset + d.length]
+            )
+
+        if "GPOS" in self.tableRecord:
+            d = self.tableRecord["GPOS"]
+            self._gpos = GPOS._from(data[d.offset : d.offset + d.length]
+            )
+
+        if "GSUB" in self.tableRecord:
+            d = self.tableRecord["GSUB"]
+            self._gsub = GSUB._from(data[d.offset : d.offset + d.length]
+            )
+
+        if "GDEF" in self.tableRecord:
+            d = self.tableRecord["GDEF"]
+            self._gdef = GDEF._from(data[d.offset : d.offset + d.length]
+            )
+
+        if "COLR" in self.tableRecord:
+            d = self.tableRecord["COLR"]
+            self._colr = COLR._from(data[d.offset : d.offset + d.length]
+            )
+
+        if "SVG " in self.tableRecord:
+            d = self.tableRecord["SVG "]
+            self._svg = SVG._from(data[d.offset : d.offset + d.length]
+            )
+
+        if "EBLC" in self.tableRecord:
+            d = self.tableRecord["EBLC"]
+            self._eblc = EBLC._from(data[d.offset : d.offset + d.length]
+            )
+
         
         self.file = file

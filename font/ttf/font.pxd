@@ -1,4 +1,7 @@
-from .table cimport FontDirectory, head, maxp, loca, glyf, cmap, hhea, hmtx, name
+from .table cimport (FontDirectory, head, maxp, loca, glyf, cmap, hhea, hmtx, name,
+                     OSH2, kern, cvt, fpgm, prep, gasp, DSIG, hdmx, LTSH, VDMX,
+                     GPOS, GSUB, GDEF, COLR, SVG, EBLC, ttcf)
+
 
 cdef class Font:
     # таблицы
@@ -11,6 +14,26 @@ cdef class Font:
     cdef public hmtx _hmtx
     cdef public name _name
     cdef public bytes _data   # кэш сырых байтов файла
+    cdef public OSH2 _osh2
+    cdef public kern _kern
+    cdef public cvt  _cvt
+    cdef public fpgm _fpgm
+    cdef public prep _prep
+    cdef public gasp _gasp
+    cdef public DSIG _dsig
+    cdef public hdmx _hdmx
+    cdef public LTSH _ltsh
+    cdef public VDMX _vdmx
+    cdef public GPOS _gpos
+    cdef public GSUB _gsub
+    cdef public GDEF _gdef
+    cdef public COLR _colr
+    cdef public SVG  _svg
+    cdef public EBLC _eblc
+
+
+    cdef public int collection_index
+    cdef public int collection_size
 
     cdef public str file
 

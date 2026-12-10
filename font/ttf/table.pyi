@@ -149,6 +149,7 @@ class loca: # индекс местоположений глифов
             рендер - чтобы вырезать байты конкретного глифа.
         """
 
+@dataclass
 class glyph:
     
     """
@@ -190,6 +191,7 @@ class glyph:
         Возвращает Glyph или None, если глиф композитный (numberOfContours < 0).
         """
 
+@dataclass
 class glyf: # контуры глифов
     """
     Таблица glyf - все глифы шрифта, уже разобранные.
@@ -290,6 +292,21 @@ class Format4:
         """Разобрать одну подтаблицу Format 4. sub - начиная с её начала."""
 
 @dataclass
+class Format12:
+    offset:   int 
+    format:   int 
+    length:   int 
+    language: int 
+    numGroups:int 
+    groups: list[tuple[int, int, int]] # list[(start, end, start_gid)]
+
+    def lookup(self, char_code: int) -> int: ...
+        # бинарный поиск по группам (они отсортированы по startCharCode)
+
+    @staticmethod
+    def parse_format12(sub: bytes, cmap_offset: int) -> Format12: ...
+
+@dataclass
 class cmap:
     """
     Смещение            Размер  Тип     Имя
@@ -305,6 +322,7 @@ class cmap:
     numTables: int
     encodingRecords: list[EncodingRecords]
     format4: list[Format4]
+    format12: list[Format12]
 
     def lookup(self, char_code: int) -> int:
         """

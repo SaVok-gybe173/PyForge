@@ -102,11 +102,24 @@ cdef class Format4:
     cdef Format4 _parse_format4(bytes sub, int cmap_offset)
 
 @cython.dataclasses.dataclass
+cdef class Format12:
+    cdef public int offset
+    cdef public int format
+    cdef public long long length
+    cdef public long long language
+    cdef public long long numGroups
+    cdef public list groups                # list[(start, end, start_gid)]
+    cpdef int lookup(self, int char_code)
+    @staticmethod
+    cdef Format12 _parse_format12(bytes sub, int cmap_offset)
+
+@cython.dataclasses.dataclass
 cdef class cmap:
     cdef public int version
     cdef public int numTables
     cdef public list encodingRecords    # list[EncodingRecords]
     cdef public list format4            # list[Format4] - все Format 4 в cmap
+    cdef public list format12
     cpdef int lookup(self, int char_code)
     @staticmethod
     cdef cmap _from(bytes data)

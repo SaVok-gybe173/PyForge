@@ -265,24 +265,96 @@ cdef class Format4:
         return Format4(offset=cmap_offset, format=fmt, length=length, language=language, segCountX2=segCountX2, searchRange=searchRange, entrySelector=entrySelector, rangeShift=rangeShift, endCode=end_code, reservedPad=reserved_pad, startCode=start_code, idDelta=id_delta, idRangeOffset=id_range_offset, glyphIdArray=glyph_id_array, )
 
 @cython.dataclasses.dataclass
+cdef class Format12:
+    cpdef int lookup(self, int char_code):
+        cdef int lo = 0
+        cdef int hi = <int>self.numGroups - 1
+        cdef int mid
+        cdef tuple g
+        cdef long long start, end, start_gid
+
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            g = self.groups[mid]
+            start     = g[0]
+            end       = g[1]
+            start_gid = g[2]
+
+            if char_code < start:
+                hi = mid - 1
+            elif char_code > end:
+                lo = mid + 1
+            else:
+                return <int>(start_gid + (char_code - start))
+        return 0
+
+    @staticmethod
+    cdef Format12 _parse_format12(bytes sub, int cmap_offset):
+        cdef int fmt          = int.from_bytes(sub[0x00:0x02], "big")
+        cdef long long length = int.from_bytes(sub[0x04:0x08], "big")
+        cdef long long lang   = int.from_bytes(sub[0x08:0x0C], "big")
+        cdef long long ng     = int.from_bytes(sub[0x0C:0x10], "big")
+
+        cdef list groups = []
+        cdef long long i, off
+        for i in range(ng):
+            off = 0x10 + i * 12
+            if off + 12 > len(sub):
+                break
+            groups.append((
+                int.from_bytes(sub[off    :off + 4], "big"),   # startCharCode
+                int.from_bytes(sub[off + 4:off + 8], "big"),   # endCharCode
+                int.from_bytes(sub[off + 8:off + 12], "big"),  # startGlyphID
+            ))
+        return Format12(cmap_offset, fmt, length, lang, ng, groups)
+
+@cython.dataclasses.dataclass
 cdef class cmap: # сопоставление символов и глифов
     cpdef int lookup(self, int char_code):
         cdef EncodingRecords rec
         cdef Format4 f4
+        cdef Format12 f12
+        cdef int gid
 
+        # (3, 1) Windows BMP -> Format 4
         for rec in self.encodingRecords:
             if rec.platformID == 3 and rec.encodingID == 1:
                 for f4 in self.format4:
                     if f4.offset == rec.subtableOffset:
-                        return f4.lookup(char_code)
+                        gid = f4.lookup(char_code)
+                        if gid != 0:
+                            return gid
+
+        # (3, 10) Windows UCS-4 -> Format 12
+        for rec in self.encodingRecords:
+            if rec.platformID == 3 and rec.encodingID == 10:
+                for f12 in self.format12:
+                    if f12.offset == rec.subtableOffset:
+                        gid = f12.lookup(char_code)
+                        if gid != 0:
+                            return gid
+
+        # (0, *) Unicode
         for rec in self.encodingRecords:
             if rec.platformID == 0:
                 for f4 in self.format4:
                     if f4.offset == rec.subtableOffset:
-                        return f4.lookup(char_code)
-        if self.format4: return self.format4[0].lookup(char_code)
-        return 0
+                        gid = f4.lookup(char_code)
+                        if gid != 0:
+                            return gid
+                for f12 in self.format12:
+                    if f12.offset == rec.subtableOffset:
+                        gid = f12.lookup(char_code)
+                        if gid != 0: return gid
 
+        # Fallback: любой формат
+        for f4 in self.format4:
+            gid = f4.lookup(char_code)
+            if gid != 0: return gid
+        for f12 in self.format12:
+            gid = f12.lookup(char_code)
+            if gid != 0: return gid
+        return 0
 
     @staticmethod
     cdef cmap _from(bytes data):
@@ -291,6 +363,7 @@ cdef class cmap: # сопоставление символов и глифов
 
         cdef list records = []
         cdef list format4_list = []
+        cdef list format12_list  = []
         cdef set seen_offsets = set()
 
         cdef int base, i
@@ -305,9 +378,12 @@ cdef class cmap: # сопоставление символов и глифов
             if offset in seen_offsets: continue
             seen_offsets.add(offset)
             if offset + 2 > len(data): continue
-            if int.from_bytes(data[offset:offset + 2], "big") == 4:
+            fmt = int.from_bytes(data[offset:offset + 2], "big")
+            if fmt == 4:
                 format4_list.append(Format4._parse_format4(data[offset:], offset))
-        return cmap(version, numTables, records, format4_list)
+            elif fmt == 12:
+                format12_list.append(Format12._parse_format12(data[offset:], offset))
+        return cmap(version, numTables, records, format4_list, format12_list)
 
 @cython.dataclasses.dataclass
 cdef class hhea: # горизонтальный заголовок
@@ -733,7 +809,7 @@ cdef class COLR: # COLR / CPAL - цветные глифы
 #   maxp	    numGlyphs
 #   loca	    границы глифов
 #   glyf	    контуры
-#   cmap	    символ → glyph_id
+#   cmap	    символ -> glyph_id
 #   hhea	    numberOfHMetrics, метрики строки
 #   hmtx	    ширины глифов
 #

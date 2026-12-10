@@ -5,6 +5,8 @@ from .table cimport (FontDirectory, head, maxp, loca, glyf, cmap, hhea, hmtx, na
 cdef class Font:
     def __cinit__(self):
         self.sfntVersion = 0x00010000
+        self._cblc_bytes = None
+        self._cbdt_bytes = None
 
     def __init__(self, file: str | None = None, collection_index: int = 0):
             self.collection_index = collection_index
@@ -220,6 +222,18 @@ cdef class Font:
             d = self.tableRecord["EBLC"]
             self._eblc = EBLC._from(data[d.offset : d.offset + d.length]
             )
+        
+        # Сохраняем CBLC/CBDT на уровне Python (для emoji_bitmap)
+        if "CBLC" in self.tableRecord:
+            d = self.tableRecord["CBLC"]
+            self._cblc_bytes = data[d.offset : d.offset + d.length]
+        else:
+            self._cblc_bytes = None
 
+        if "CBDT" in self.tableRecord:
+            d = self.tableRecord["CBDT"]
+            self._cbdt_bytes = data[d.offset : d.offset + d.length]
+        else:
+            self._cbdt_bytes = None
         
         self.file = file

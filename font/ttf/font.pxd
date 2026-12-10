@@ -31,6 +31,8 @@ cdef class Font:
     cdef public SVG  _svg
     cdef public EBLC _eblc
 
+    cdef public bytes _cblc_bytes
+    cdef public bytes _cbdt_bytes
 
     cdef public int collection_index
     cdef public int collection_size

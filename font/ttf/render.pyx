@@ -11,7 +11,7 @@ from .font cimport Font
 from .table cimport glyph, cmap
 from ...easel.surface cimport Surface
 from ...easel.surface import SRCALPHA
-
+from .emoji_bitmap cimport parse_cblc as _parse_cblc, lookup_rgba as _lookup_rgba
 
 cdef list _quad_bezier(tuple p0, tuple p1, tuple p2, int steps=16):
     cdef list result = []
@@ -151,6 +151,11 @@ cdef object _rasterize(list polygons, int width, int height,
 
 cdef tuple _render_glyph_uncached(Font font, int glyph_id, int size_px,
                                   tuple color, int ss):
+    if font._glyf is None or font._loca is None:
+        return ()
+    if glyph_id < 0 or glyph_id >= len(font._glyf.glyphs):
+        return ()
+
     cdef glyph g = font._glyf.glyphs[glyph_id]
     if g is None:
         return ()
@@ -331,6 +336,77 @@ cdef bint _is_emoji_modifier(int cp):
         (cp == 0x20E3) or (0xFE00 <= cp <= 0xFE0F)
     )
 
+cdef object _rgba_to_surface(int w, int h, bytes rgba):
+    cdef object s = Surface((w, h), flags=SRCALPHA)
+    s.fill((0, 0, 0, 0))
+    cdef int x, y, idx
+    for y in range(h):
+        for x in range(w):
+            idx = (y * w + x) * 4
+            s.set_at((x, y), (rgba[idx], rgba[idx+1], rgba[idx+2], rgba[idx+3]))
+    return s
+
+
+cdef tuple _render_bitmap_glyph(Font font, int glyph_id, int size_px):
+    """
+    Рендер bitmap-глифа (CBDT/CBLC) без кеша.
+    Возвращает (Surface, bearing_x, bearing_y) или ().
+    """
+    if font._cblc_bytes is None or font._cbdt_bytes is None:
+        return ()
+
+    cdef dict cblc = _parse_cblc(font._cblc_bytes)
+    cdef tuple hit = _lookup_rgba(cblc, font._cbdt_bytes, glyph_id, size_px)
+
+    # lookup_rgba возвращает () при промахе
+    if len(hit) != 6:
+        return ()
+
+    cdef long long w_ll    = hit[0]
+    cdef long long h_ll    = hit[1]
+    cdef bytes   rgba      = hit[2]
+    cdef long long bx_ll   = hit[3]
+    cdef long long by_ll   = hit[4]
+    cdef long long ppem_ll = hit[5]
+
+    # валидация битого PNG
+    if w_ll <= 0 or w_ll > 8192 or h_ll <= 0 or h_ll > 8192:
+        return ()
+    if len(rgba) != w_ll * h_ll * 4:
+        return ()
+    if ppem_ll <= 0 or ppem_ll > 1024:
+        ppem_ll = size_px
+
+    cdef int w    = <int>w_ll
+    cdef int h    = <int>h_ll
+    cdef int bx   = <int>bx_ll
+    cdef int by   = <int>by_ll
+    cdef int ppem = <int>ppem_ll
+    cdef int nw, nh
+    cdef int px, py
+    cdef double sx, sy
+
+    cdef object src = _rgba_to_surface(w, h, rgba)
+
+    cdef object final = src
+    if ppem != size_px and ppem > 0:
+        nw = <int>(w * size_px / <double>ppem)
+        nh = <int>(h * size_px / <double>ppem)
+        if nw > 0 and nh > 0:
+            final = Surface((nw, nh), flags=SRCALPHA)
+            final.fill((0, 0, 0, 0))
+            sx = w / <double>nw
+            sy = h / <double>nh
+            for py in range(nh):
+                for px in range(nw):
+                    final.set_at((px, py), src.get_at(
+                        (<int>(px * sx), <int>(py * sy))
+                    ))
+            bx = <int>(bx * size_px / <double>ppem)
+            by = <int>(by * size_px / <double>ppem)
+
+    return (final, <float>bx, <float>by)
+
 # LRU кеш отрендеренных глифов
 
 cdef dict _glyph_cache = {}
@@ -358,6 +434,7 @@ cdef void _trim_cache():
         key = _glyph_cache_lru.pop(0)
         _glyph_cache.pop(key, None)
         excess -= 1
+
 
 
 cpdef tuple render_glyph(Font font, int glyph_id, int size_px,
@@ -392,6 +469,8 @@ cpdef tuple render_glyph(Font font, int glyph_id, int size_px,
 cdef int _get_advance(Font font, int glyph_id, int size_px) except -1:
     cdef object hmtx = font._hmtx
     if hmtx is None:
+        return 0
+    if font._head is None:
         return 0
     if glyph_id < 0 or glyph_id >= len(hmtx.advanceWidth):
         return 0
@@ -538,35 +617,56 @@ cpdef tuple render_text_wrapped(Font font, str text, int size_px, tuple color,
 cpdef tuple render_text_emoji(Font font, Font emoji_font, str text, int size_px,
                               tuple color, int ss=4, int tracking=0):
     cdef list placements = []
-    cdef int i, cp, gid, gid_e, x = 0, adv
+    cdef int i, cp, gid, x = 0, adv
     cdef Font src
-    cdef bint is_emoji
-    cdef tuple rendered
+    cdef tuple rendered, bitmap
     cdef object surf
+
     for i in range(len(text)):
         cp = ord(text[i])
-        if _is_emoji_modifier(cp):
-            continue
-        is_emoji = _is_emoji_cp(cp)
-        src = font; gid = 0
-        if emoji_font is not None and is_emoji:
+        if _is_emoji_modifier(cp): continue
+
+        rendered = ()
+        adv = 0
+
+        if emoji_font is not None and emoji_font._cblc_bytes is not None:
+            gid = emoji_font._cmap.lookup(cp)
+            if gid != 0:
+                bitmap = _render_bitmap_glyph(emoji_font, gid, size_px)
+                if bitmap:
+                    surf = bitmap[0]
+                    placements.append((
+                        surf,
+                        x + <int>bitmap[1],
+                        <int>(-bitmap[2]),
+                    ))
+                    adv = _get_advance(emoji_font, gid, size_px)
+                    x += adv + tracking
+                    continue
+
+        src = font
+        gid = 0
+
+        if emoji_font is not None:
             gid_e = emoji_font._cmap.lookup(cp)
-            if gid_e != 0:
-                src = emoji_font; gid = gid_e
-            else:
-                gid = font._cmap.lookup(cp)
-        else:
+            if gid_e != 0 and emoji_font._glyf is not None:
+                src = emoji_font
+                gid = gid_e
+
+        if gid == 0:
             gid = font._cmap.lookup(cp)
-            if gid == 0 and emoji_font is not None:
-                gid_e = emoji_font._cmap.lookup(cp)
-                if gid_e != 0:
-                    src = emoji_font; gid = gid_e
+
         adv = _get_advance(src, gid, size_px)
         rendered = render_glyph(src, gid, size_px, color, ss)
         if rendered:
             surf = rendered[0]
-            placements.append((surf, x + int(rendered[1]), int(-rendered[2])))
+            placements.append((
+                surf,
+                x + <int>rendered[1],
+                <int>(-rendered[2]),
+            ))
         x += adv + tracking
+
     return _finalize(placements)
 
 

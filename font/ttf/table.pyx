@@ -435,8 +435,9 @@ cdef class OSH2:
     cdef OSH2 _from(bytes data):
         cdef int n = len(data)
         if n < 78: raise ValueError(f"OS/2: too short ({n} bytes)")
+        cdef int version = int.from_bytes(data[0x00:0x02], "big")
         cdef OSH2 o = OSH2(
-            int.from_bytes(data[0x00:0x02], "big"),
+            version,
             int.from_bytes(data[0x02:0x04], "big", signed=True),
             int.from_bytes(data[0x04:0x06], "big"),
             int.from_bytes(data[0x06:0x08], "big"),
@@ -466,15 +467,15 @@ cdef class OSH2:
             int.from_bytes(data[0x48:0x4A], "big", signed=True),
             int.from_bytes(data[0x4A:0x4C], "big"),
             int.from_bytes(data[0x4C:0x4E], "big"),
-            (int.from_bytes(data[0x4E:0x52], "big") if o.version >= 1 and n >= 0x56 else 0),
-            (int.from_bytes(data[0x52:0x56], "big") if o.version >= 1 and n >= 0x56 else 0),
-            (int.from_bytes(data[0x56:0x58], "big", signed=True) if o.version >= 2 and n >= 0x60 else 0),
-            (int.from_bytes(data[0x58:0x5A], "big", signed=True) if o.version >= 2 and n >= 0x60 else 0),
-            (int.from_bytes(data[0x5A:0x5C], "big") if o.version >= 2 and n >= 0x60 else 0),
-            (int.from_bytes(data[0x5C:0x5E], "big") if o.version >= 2 and n >= 0x60 else 0),
-            (int.from_bytes(data[0x5E:0x60], "big") if o.version >= 2 and n >= 0x60 else 0),
-            (int.from_bytes(data[0x60:0x62], "big") if o.version >= 5 and n >= 0x64 else 0),
-            (int.from_bytes(data[0x62:0x64], "big") if o.version >= 5 and n >= 0x64 else 0),
+            (int.from_bytes(data[0x4E:0x52], "big") if version >= 1 and n >= 0x56 else 0),
+            (int.from_bytes(data[0x52:0x56], "big") if version >= 1 and n >= 0x56 else 0),
+            (int.from_bytes(data[0x56:0x58], "big", signed=True) if version >= 2 and n >= 0x60 else 0),
+            (int.from_bytes(data[0x58:0x5A], "big", signed=True) if version >= 2 and n >= 0x60 else 0),
+            (int.from_bytes(data[0x5A:0x5C], "big") if version >= 2 and n >= 0x60 else 0),
+            (int.from_bytes(data[0x5C:0x5E], "big") if version >= 2 and n >= 0x60 else 0),
+            (int.from_bytes(data[0x5E:0x60], "big") if version >= 2 and n >= 0x60 else 0),
+            (int.from_bytes(data[0x60:0x62], "big") if version >= 5 and n >= 0x64 else 0),
+            (int.from_bytes(data[0x62:0x64], "big") if version >= 5 and n >= 0x64 else 0),
         )
         return o
 
@@ -485,14 +486,14 @@ cdef class kern:
 
     @staticmethod
     cdef kern _from(bytes data):
-        cdef kern k = kern()
-        k.version = int.from_bytes(data[0x00:0x02], "big")
-        k.n_tables = int.from_bytes(data[0x02:0x04], "big")
-        k.pairs = {}
+        cdef kern k
+        version = int.from_bytes(data[0x00:0x02], "big")
+        n_tables = int.from_bytes(data[0x02:0x04], "big")
+        pairs = {}
         cdef int pos = 0x04, i, length, coverage, fmt, n_pairs, pairs_pos, p
         cdef int left, right, value
         
-        for i in range(k.n_tables):
+        for i in range(n_tables):
             if pos + 6 > len(data): break
             length   = int.from_bytes(data[pos+2:pos+4], "big")
             coverage = int.from_bytes(data[pos+4:pos+6], "big")
@@ -505,11 +506,11 @@ cdef class kern:
                     left  = int.from_bytes(data[pairs_pos:pairs_pos+2], "big")
                     right = int.from_bytes(data[pairs_pos+2:pairs_pos+4], "big")
                     value = int.from_bytes(data[pairs_pos+4:pairs_pos+6], "big", signed=True)
-                    k.pairs[(left, right)] = value
+                    pairs[(left, right)] = value
                     pairs_pos += 6
             if length <= 0: break
             pos += length
-        return k
+        return kern(version, n_tables, pairs)
 
 @cython.dataclasses.dataclass
 cdef class GPOS: # OpenType-позиционирование

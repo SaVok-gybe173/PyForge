@@ -85,7 +85,7 @@ class Window:
             self._scene[index] = self.temporarily_scene[index](self)
             printInfo(f"[FINISH] {self.temporarily_scene[index].__name__}")
         except Exception as e:
-            self._scene[index] = Scene()
+            self._scene[index] = Scene(self)
             for frame in extract_tb(e.__traceback__):
                 printError(f"[{self.temporarily_scene[index].__name__}] [{frame.name}] {e}")
             raise e

@@ -1,6 +1,6 @@
 from copy import deepcopy
 from .surface import Surface
-from ..base.logger import ObjectMeta
+from ..base.logger import ObjectMeta, printError
 from ..pfmath.rect import Rect
 from ..pfmath.markup import Size, Point, isListType
 from .event import (Event,
@@ -564,8 +564,11 @@ class PfObjectIMG(PfObject):
             #img = pg.image.frombytes(img[0], img[1] if isinstance(img[1], tuple | list) else img[1].pixel)
             ...
         elif not isinstance(img, Surface):
-            raise ValueError(f"Ожидается Surface, пришло {type(img)}: {img}")
-        
+            printError(f"Ожидается Surface, пришло {type(img)}: {img}")
+
+        if img is None:
+            img = Surface((0, 0))
+
         self.img = img
         super().__init__(page, left_top, (img.width, img.height), *args, **kvargs)
 

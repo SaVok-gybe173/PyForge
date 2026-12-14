@@ -202,3 +202,6 @@ class _TextLine(PfObjectIMG):
     def size_px(self, size_px: int) -> None:
         self._size_px = size_px
         self.updateMeta()
+
+    def measure(self, avail_w, avail_h):
+        return self.width_height

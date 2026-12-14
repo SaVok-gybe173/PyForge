@@ -232,23 +232,29 @@ cdef void _draw_circle_arc(Surface s, int cx, int cy, int r,
                            double a0, double a1, int width,
                            uint32_t color, uint8_t alpha, bint use_blend,
                            _BB* bb) noexcept:
-    if r <= 0:
+    if r <= 0 or width <= 0:
         return
     cdef double step = 1.0 / r
-    if step > 0.1: step = 0.1
+    if step > 0.1:
+        step = 0.1
     cdef double a = a0 * M_PI / 180.0
     cdef double aend = a1 * M_PI / 180.0
-    cdef int i, j, px, py
+    cdef int ri, px, py
+    cdef double rv, ca, sa
     while a <= aend:
-        px = <int>(cx + r * cos(a))
-        py = <int>(cy + r * sin(a))
-        for i in range(width):
-            for j in range(width):
-                if use_blend:
-                    _blend_px_over(s, px - i, py - j, color, alpha)
-                else:
-                    _put_px(s, px - i, py - j, color)
-                _bb_upd(bb, px - i, py - j)
+        ca = cos(a)
+        sa = -sin(a)
+        for ri in range(width):
+            rv = r - ri
+            if rv < 0:
+                break
+            px = <int>(cx + rv * ca)
+            py = <int>(cy + rv * sa)
+            if use_blend:
+                _blend_px_over(s, px, py, color, alpha)
+            else:
+                _put_px(s, px, py, color)
+            _bb_upd(bb, px, py)
         a += step
 
 

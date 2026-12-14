@@ -106,61 +106,160 @@ cdef class loca: # индекс местоположений глифов
 cdef class glyph:
     @staticmethod
     cdef glyph _from(bytes data):
-        cdef glyph g = glyph()
-        cdef int n_contours = int.from_bytes(data[0x00:0x02], "big", signed=True)
-        cdef int pos
+        """
+        Парсит TrueType glyph (simple или composite).
 
-        if n_contours < 0: return None
+        Composite: numberOfContours = -1,
+                   endPtsOfContours = [(comp_gid, flags, arg1, arg2, matrix), ...]
+        Simple:    numberOfContours = N,
+                   endPtsOfContours = [end0, end1, ...]
+        """
+        cdef glyph g
+        cdef int n_contours, pos, i, off
+        cdef int instr_len, flag, repeat, num_points
+        cdef int x, dx, y, dy
 
-        g.numberOfContours = n_contours
+        if len(data) < 10:
+            return None
+
+        n_contours = int.from_bytes(data[0x00:0x02], "big", signed=True)
+
+        g = glyph()
         g.xMin = int.from_bytes(data[0x02:0x04], "big", signed=True)
         g.yMin = int.from_bytes(data[0x04:0x06], "big", signed=True)
         g.xMax = int.from_bytes(data[0x06:0x08], "big", signed=True)
         g.yMax = int.from_bytes(data[0x08:0x0A], "big", signed=True)
-        g.endPtsOfContours = []
-        for ci in range(n_contours):
-            off = 0x0A + 2 * ci
-            g.endPtsOfContours.append(
-                int.from_bytes(data[off:off + 2], "big")
-            )
-        cdef int num_points = g.endPtsOfContours[-1] + 1
-        pos = 0x0A + 2 * n_contours
-        cdef int instr_len = int.from_bytes(data[pos:pos + 2], "big")
-        pos += 2 + instr_len
         g.flags = []
-        cdef int flag, repeat
-        while len(g.flags) < num_points:
-            flag = data[pos]; pos += 1
-            g.flags.append(flag)
-            if flag & 0x08:                      # Repeat
-                repeat = data[pos]; pos += 1
-                g.flags.extend([flag] * repeat)
         g.xCoordinates = []
-        cdef int x = 0, dx
-        for flag in g.flags:
-            if flag & 0x02:                      # x-Short: 1 байт
+        g.yCoordinates = []
+
+        cdef list components = []
+        cdef int flags, comp_gid, arg1, arg2, b0, b1
+        cdef bint more = True
+        cdef list matrix
+        cdef double sc, sx, sy, a, b, c, d
+
+        if n_contours < 0:
+            g.numberOfContours = -1
+
+            pos = 0x0A
+            while more:
+                if pos + 4 > len(data):
+                    break
+                flags    = int.from_bytes(data[pos    :pos + 2], "big")
+                comp_gid = int.from_bytes(data[pos + 2:pos + 4], "big")
+                pos += 4
+
+                if flags & 0x0001:          # ARG_1_AND_2_ARE_WORDS
+                    if pos + 4 > len(data): break
+                    arg1 = int.from_bytes(data[pos    :pos + 2], "big", signed=True)
+                    arg2 = int.from_bytes(data[pos + 2:pos + 4], "big", signed=True)
+                    pos += 4
+                else:
+                    if pos + 2 > len(data): break
+                    if flags & 0x0002:      # ARGS_ARE_XY_VALUES (знаковые int8)
+                        b0 = data[pos]; b1 = data[pos + 1]
+                        arg1 = b0 - 256 if b0 >= 128 else b0
+                        arg2 = b1 - 256 if b1 >= 128 else b1
+                    else:
+                        arg1 = data[pos]
+                        arg2 = data[pos + 1]
+                    pos += 2
+
+                matrix = [1.0, 0.0, 0.0, 1.0]
+                if flags & 0x0008:          # WE_HAVE_A_SCALE
+                    if pos + 2 > len(data): break
+                    sc = int.from_bytes(data[pos:pos + 2], "big", signed=True) / 16384.0
+                    matrix = [sc, 0.0, 0.0, sc]
+                    pos += 2
+                elif flags & 0x0040:        # WE_HAVE_AN_X_AND_Y_SCALE
+                    if pos + 4 > len(data): break
+                    sx = int.from_bytes(data[pos    :pos + 2], "big", signed=True) / 16384.0
+                    sy = int.from_bytes(data[pos + 2:pos + 4], "big", signed=True) / 16384.0
+                    matrix = [sx, 0.0, 0.0, sy]
+                    pos += 4
+                elif flags & 0x0080:        # WE_HAVE_A_TWO_BY_TWO
+                    if pos + 8 > len(data): break
+                    a = int.from_bytes(data[pos    :pos + 2], "big", signed=True) / 16384.0
+                    b = int.from_bytes(data[pos + 2:pos + 4], "big", signed=True) / 16384.0
+                    c = int.from_bytes(data[pos + 4:pos + 6], "big", signed=True) / 16384.0
+                    d = int.from_bytes(data[pos + 6:pos + 8], "big", signed=True) / 16384.0
+                    matrix = [a, b, c, d]
+                    pos += 8
+
+                components.append((comp_gid, flags, arg1, arg2, matrix))
+                more = bool(flags & 0x0020)  # MORE_COMPONENTS
+
+            g.endPtsOfContours = components
+            return g
+
+        g.numberOfContours = n_contours
+        g.endPtsOfContours = []
+        for i in range(n_contours):
+            off = 0x0A + 2 * i
+            if off + 2 > len(data):
+                return None
+            g.endPtsOfContours.append(int.from_bytes(data[off:off + 2], "big"))
+
+        if n_contours == 0:
+            num_points = 0
+        else:
+            num_points = g.endPtsOfContours[-1] + 1
+
+        # skip instructionLength + instructions
+        pos = 0x0A + 2 * n_contours
+        if pos + 2 > len(data):
+            return None
+        instr_len = int.from_bytes(data[pos:pos + 2], "big")
+        pos += 2 + instr_len
+
+        # flags
+        while len(g.flags) < num_points:
+            if pos >= len(data):
+                return None
+            flag = data[pos]
+            pos += 1
+            g.flags.append(flag)
+            if flag & 0x08: # REPEAT_FLAG
+                if pos >= len(data):
+                    return None
+                repeat = data[pos]
+                pos += 1
+                g.flags.extend([flag] * repeat)
+
+        # X
+        x = 0
+        for i in range(num_points):
+            flag = g.flags[i]
+            if flag & 0x02: # X_SHORT_VECTOR
+                if pos >= len(data): return None
                 dx = data[pos]; pos += 1
-                if not (flag & 0x10):
+                if not (flag & 0x10): # not X_IS_SAME_OR_POSITIVE
                     dx = -dx
             else:
-                if flag & 0x10:                  # Same X
+                if flag & 0x10: # X_IS_SAME
                     dx = 0
                 else:
+                    if pos + 2 > len(data): return None
                     dx = int.from_bytes(data[pos:pos + 2], "big", signed=True)
                     pos += 2
             x += dx
             g.xCoordinates.append(x)
-        g.yCoordinates = []
-        cdef int y = 0, dy
-        for flag in g.flags:
-            if flag & 0x04:                      # y-Short
+
+
+        y = 0
+        for i in range(num_points):
+            flag = g.flags[i]
+            if flag & 0x04: # Y_SHORT_VECTOR
+                if pos >= len(data): return None
                 dy = data[pos]; pos += 1
-                if not (flag & 0x20):
+                if not (flag & 0x20): # not Y_IS_SAME_OR_POSITIVE
                     dy = -dy
             else:
-                if flag & 0x20:                  # Same Y
+                if flag & 0x20: # Y_IS_SAME
                     dy = 0
                 else:
+                    if pos + 2 > len(data): return None
                     dy = int.from_bytes(data[pos:pos + 2], "big", signed=True)
                     pos += 2
             y += dy

@@ -74,6 +74,14 @@ cdef list _contour_to_polygon(list points, int steps=16):
 
 
 cdef list _split_contours(glyph g):
+    if g.endPtsOfContours is None:
+        print(f"[SC] WARNING: endPtsOfContours is None, "
+              f"numberOfContours={g.numberOfContours}")
+        return []
+    if g.xCoordinates is None or g.yCoordinates is None or g.flags is None:
+        print(f"[SC] WARNING: coords/flags is None")
+        return []
+
     cdef list contours = []
     cdef int prev_end = -1
     cdef list pts
@@ -105,7 +113,7 @@ cdef list _to_pixels(list polygons, double scale,
 # supersampling
 
 cdef bint _point_in_polygons(double px, double py, list polygons):
-    cdef bint inside = False
+    cdef int winding = 0
     cdef int n, i
     cdef double x1, y1, x2, y2, xint
     for poly in polygons:
@@ -113,11 +121,15 @@ cdef bint _point_in_polygons(double px, double py, list polygons):
         for i in range(n):
             x1, y1 = poly[i]
             x2, y2 = poly[(i + 1) % n]
-            if (y1 > py) != (y2 > py):
+            if y1 <= py < y2:               # ребро вверх
                 xint = x1 + (py - y1) * (x2 - x1) / (y2 - y1)
                 if px < xint:
-                    inside = not inside
-    return inside
+                    winding += 1
+            elif y2 <= py < y1:             # ребро вниз
+                xint = x1 + (py - y1) * (x2 - x1) / (y2 - y1)
+                if px < xint:
+                    winding -= 1
+    return winding != 0
 
 
 cdef object _rasterize(list polygons, int width, int height,
@@ -125,7 +137,15 @@ cdef object _rasterize(list polygons, int width, int height,
     cdef object surf = Surface((width, height), flags=SRCALPHA)
     surf.fill((0, 0, 0, 0))
 
-    r, g, b = color
+    cdef int r, g, b, base_a
+    cdef int clen = len(color)
+    if clen == 4:
+        r = color[0]; g = color[1]; b = color[2]; base_a = color[3]
+    elif clen == 3:
+        r = color[0]; g = color[1]; b = color[2]; base_a = 255
+    else:
+        raise ValueError(f"color must be (r,g,b) or (r,g,b,a), got len={clen}")
+
     cdef double step = 1.0 / ss
     cdef int total = ss * ss
     cdef int py, px, sy, sx, hits, alpha
@@ -141,13 +161,65 @@ cdef object _rasterize(list polygons, int width, int height,
                     if _point_in_polygons(fx, fy, polygons):
                         hits += 1
             if hits:
-                alpha = <int>(255 * hits / total)
+                alpha = <int>(base_a * hits / total)
                 surf.set_at((px, py), (r, g, b, alpha))
 
     return surf
 
 
 # Низкоуровневый рендер одного глифа
+
+cdef list _extract_all_contours(Font font, int glyph_id, list stack):
+    if glyph_id < 0 or glyph_id >= len(font._glyf.glyphs):
+        return []
+    if glyph_id in stack:
+        return []
+
+    cdef glyph g = font._glyf.glyphs[glyph_id]
+    if g is None:
+        return []
+
+    cdef list result = []
+    cdef tuple comp
+    cdef int comp_gid, a1, a2, flags
+    cdef list matrix
+    cdef double a, b, c, d, dx, dy
+    cdef bint use_xy
+    cdef list sub_contours
+    cdef list sub
+    cdef list new_contour
+    cdef double x, y
+    cdef tuple pt
+
+    if g.numberOfContours < 0:
+        if g.endPtsOfContours is None:
+            return []
+
+        stack.append(glyph_id)
+
+        for comp in g.endPtsOfContours:
+            comp_gid, flags, a1, a2, matrix = comp
+            use_xy = bool(flags & 0x0002)
+            if use_xy:
+                dx = a1; dy = a2
+            else:
+                dx = 0.0; dy = 0.0
+
+            a, b, c, d = matrix[0], matrix[1], matrix[2], matrix[3]
+            sub_contours = _extract_all_contours(font, comp_gid, stack)
+            for sub in sub_contours:
+                new_contour = []
+                for pt in sub:
+                    x = pt[0]; y = pt[1]
+                    new_contour.append((a * x + c * y + dx, b * x + d * y + dy, pt[2], ))
+                result.append(new_contour)
+
+        stack.pop()
+        return result
+
+    if (g.endPtsOfContours is None or g.xCoordinates is None or g.yCoordinates is None or g.flags is None):
+        return []
+    return _split_contours(g)
 
 cdef tuple _render_glyph_uncached(Font font, int glyph_id, int size_px,
                                   tuple color, int ss):
@@ -160,7 +232,7 @@ cdef tuple _render_glyph_uncached(Font font, int glyph_id, int size_px,
     if g is None:
         return ()
 
-    cdef list contours = _split_contours(g)
+    cdef list contours = _extract_all_contours(font, glyph_id, [])
     if not contours:
         return ()
 
@@ -178,18 +250,21 @@ cdef tuple _render_glyph_uncached(Font font, int glyph_id, int size_px,
     cdef int x_min = 0, x_max = 0, y_min = 0, y_max = 0
     cdef int j, xx, yy
     cdef bint first_pt = True
-    for j in range(len(g.xCoordinates)):
-        xx = g.xCoordinates[j]
-        yy = g.yCoordinates[j]
-        if first_pt:
-            x_min = x_max = xx
-            y_min = y_max = yy
-            first_pt = False
-        else:
-            if xx < x_min: x_min = xx
-            if xx > x_max: x_max = xx
-            if yy < y_min: y_min = yy
-            if yy > y_max: y_max = yy
+    cdef list cont
+    cdef tuple pt
+    for cont in contours:
+        for pt in cont:
+            xx = <int>pt[0]
+            yy = <int>pt[1]
+            if first_pt:
+                x_min = x_max = xx
+                y_min = y_max = yy
+                first_pt = False
+            else:
+                if xx < x_min: x_min = xx
+                if xx > x_max: x_max = xx
+                if yy < y_min: y_min = yy
+                if yy > y_max: y_max = yy
     if first_pt:
         return ()
 
@@ -512,7 +587,7 @@ cpdef tuple render_text(Font font, str text, int size_px, tuple color,
 
         if rendered:
             surf = rendered[0]
-            gx = int(x + rendered[1])
+            gx = int(x - rendered[1])
             gy = int(-rendered[2])
             w = surf.width
             h = surf.height
@@ -544,7 +619,7 @@ cpdef tuple render_text(Font font, str text, int size_px, tuple color,
         if not rendered:
             continue
         surf = rendered[0]
-        gx_px = int(x + rendered[1]) - min_x
+        gx_px = int(x - rendered[1]) - min_x
         gy_px = int(-rendered[2]) - min_y
         s_w = surf.width
         s_h = surf.height

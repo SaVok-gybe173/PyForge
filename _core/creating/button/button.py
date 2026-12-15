@@ -14,8 +14,12 @@ class ButtonClick:
     BACK = 5
     
 class _Button(PfObjectIMG):
-    cursor_hand = SDL_SYSTEM_CURSOR_HAND # как выглядит мыш при наведение
-    cursor_arrow = SDL_SYSTEM_CURSOR_ARROW # как выглядит мыш когда убираем мыш с кнопки
+    cursor_hand     = SDL_SYSTEM_CURSOR_HAND    # как выглядит мыш при наведение
+    cursor_arrow    = SDL_SYSTEM_CURSOR_ARROW   # как выглядит мыш когда убираем мыш с кнопки
+
+    _IsActiveSystemCursor = False # активный ли курсор
+
+    is_click: Callable[[int], None]
 
     def __init__(self, page, left_top: Point | tuple[int, int], image: Surface, *, is_click: Callable[[int], None] | None = None):
         """
@@ -28,9 +32,7 @@ class _Button(PfObjectIMG):
             is_click: Callable[[int], None] - ссылка на функцию, которая принимает тип клика ButtonClick
         """
         super().__init__(page, left_top, image)
-        self._IsActiveSystemCursor = False # активный ли курсор
         self.is_click = (lambda _: None) if is_click is None else is_click
-
 
     def mousemotion(self, common: CommonEvent, motion: MouseMotionEvent):
         if self.rect.collidepoint(motion.x, motion.y):
@@ -51,7 +53,7 @@ class _Button(PfObjectIMG):
         Сменяет тип мыши на self.cursor_arrow.
         """
         self._IsActiveSystemCursor = False
-        hand_cursor = SDL_CreateSystemCursor(self.cursor_hand)
+        hand_cursor = SDL_CreateSystemCursor(self.cursor_arrow)
         SDL_SetCursor(hand_cursor)
 
     def click(self,event: Event, i: int) -> bool:

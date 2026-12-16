@@ -25,6 +25,7 @@ font/ttf/png_decode.c
 font/ttf/emoji_bitmap.c
 mouse/__init__.c
 mouse/sdl.c
+mouse/custom.c
 
 *.html
 

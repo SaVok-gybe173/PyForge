@@ -1,4 +1,4 @@
-from .sdl cimport (Cursor, SDL_Surface,
+from .sdl import (Cursor, SDL_Surface,
                 ENABLE, DISABLE, QUERY,
                 ShowCursor, GetMouseState,
                 GetGlobalMouseState, GetRelativeMouseState,
@@ -18,3 +18,5 @@ from .sdl cimport (Cursor, SDL_Surface,
                 WarpMouseInWindow, WarpMouseGlobal,
                 FreeCursor
                 )
+
+from .custom cimport Switch

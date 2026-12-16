@@ -18,3 +18,5 @@ from .sdl cimport (Cursor, SDL_Surface,
                 WarpMouseInWindow, WarpMouseGlobal,
                 FreeCursor
                 )
+
+from .custom cimport Switch

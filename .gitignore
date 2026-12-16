@@ -23,6 +23,8 @@ font/ttf/render.c
 easel/transform.c
 font/ttf/png_decode.c
 font/ttf/emoji_bitmap.c
+mouse/__init__.c
+mouse/sdl.c
 
 *.html
 

@@ -1,6 +1,7 @@
 import sdl2
 from typing import Callable
 from ....easel.window import Window
+from ....easel.surface import Surface
 from ....widget.button import Button
 from ....pfmath.markup import Point, Size
 from ....easel.event import TextInputEvent, KeyboardEvent, CommonEvent
@@ -121,3 +122,7 @@ class _InputLine(_TextLine):
     def off(self):
         self.active = False
 
+class _InputLineButtom(_InputLine):
+    def __init__(self, page, left_top, width_height, length, font, text, size_px, color = (255, 255, 255), highlighting = (50, 151, 253, 68)):
+        super().__init__(page, left_top, length, font, text, size_px, color, highlighting)
+        

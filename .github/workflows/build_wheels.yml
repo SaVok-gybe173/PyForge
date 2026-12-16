@@ -55,6 +55,9 @@ jobs:
       - name: Build wheels
         uses: pypa/cibuildwheel@v4.3.5
         env:
+          CIBW_BEFORE_ALL: "bash scripts/build_sdl2.sh"
+          CIBW_BEFORE_ALL_ANDROID: ""
+          CIBW_BEFORE_BUILD_ANDROID: "bash scripts/build_sdl2.sh"
           CIBW_ENVIRONMENT_LINUX: "PYTHONSAFEPATH=1"
           CIBW_BUILD_VERBOSITY: 3
           CIBW_PLATFORM: ${{ matrix.platform }}

@@ -15,6 +15,7 @@ dependencies = [
 ]
 
 [tool.cibuildwheel]
+before-all = "bash scripts/build_sdl2.sh"
 build = ["cp311-*", "cp312-*", "cp313-*", "cp314-*"]
 skip = ["*-musllinux_*", "pp*", "graalpy*", "*-manylinux_i686"]
 build-frontend = "build"
@@ -29,3 +30,9 @@ archs = ["AMD64", "x86"]
 
 [tool.cibuildwheel.macos]
 archs = ["x86_64", "arm64", "universal2"]
+
+[tool.cibuildwheel.android]
+# Для Android собираем SDL2 перед каждой сборкой колеса,
+# чтобы попасть в нужный ABI (arm64_v8a / x86_64)
+before-all = ""
+before-build = "bash scripts/build_sdl2.sh"

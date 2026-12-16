@@ -69,6 +69,17 @@ def _stage_package():
 def _cleanup():
     shutil.rmtree(STAGE_DIR, ignore_errors=True)
 
+SDL2_ROOT = os.path.join(_here, ".sdl2-install")
+SDL2_INCLUDE = os.path.join(SDL2_ROOT, "include")
+SDL2_LIB = os.path.join(SDL2_ROOT, "lib")
+
+
+def _is_android():
+    return (
+        "android" in sys.platform
+        or os.environ.get("ANDROID_ROOT") is not None
+        or os.environ.get("CIBW_PLATFORM") == "android"
+    )
 
 def _build_extensions():
     """Extension'ы из staged .pyx: PyForge.cpu.game3D.camera и т.п."""
@@ -77,11 +88,27 @@ def _build_extensions():
     for src in sources:
         rel = os.path.relpath(src, STAGE_DIR)
         module_name = "PyForge." + rel[:-4].replace(os.sep, ".").replace("/", ".")
+
+        libraries = ["SDL2"]
+        extra_link_args = []
+        if _is_android():
+            # системные библиотеки, нужные статической SDL2 на Android
+            libraries += ["log", "android", "GLESv1_CM", "GLESv2", "OpenSLES", "dl"]
+            extra_link_args += ["-Wl,--no-undefined"]
+
         extensions.append(
             Extension(
                 module_name,
                 [os.path.relpath(src, _here)],
-                include_dirs=[numpy.get_include(), STAGE_DIR, _here],
+                include_dirs=[
+                    numpy.get_include(),
+                    STAGE_DIR,
+                    _here,
+                    SDL2_INCLUDE,
+                ],
+                library_dirs=[SDL2_LIB],
+                libraries=libraries,
+                extra_link_args=extra_link_args,
             )
         )
     return extensions

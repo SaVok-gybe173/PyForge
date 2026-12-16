@@ -47,6 +47,7 @@ env/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+.sdl2-install/
 
 # IDE
 .idea/

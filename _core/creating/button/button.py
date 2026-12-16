@@ -3,22 +3,17 @@ from typing import Callable
 from .animation import FrameAnimationButton
 from ....easel import Point, PfObjectIMG, Surface
 from ....easel.event import Event, CommonEvent, MouseMotionEvent, MouseButtonEvent, MOUSEBUTTONDOWN, MouseWheelEvent
-from sdl2.mouse import SDL_SYSTEM_CURSOR_HAND, SDL_SYSTEM_CURSOR_ARROW, SDL_CreateSystemCursor, SDL_SetCursor
+from ....mouse import SYSTEM_CURSOR_HAND, SYSTEM_CURSOR_ARROW, CreateSystemCursor, SetCursor
+from ....mouse.custom import Switch
 
-class ButtonClick:
-    LCM = 3
-    PCM = 1
-    NO_CLICK = 0
-    SCR = 2
-    FORWARD = 4
-    BACK = 5
+BUTTON_CLICK_LCM = 3
+BUTTON_CLICK_PCM = 1
+BUTTON_CLICK_NO_CLICK = 0
+BUTTON_CLICK_SCR = 2
+BUTTON_CLICK_FORWARD = 4
+BUTTON_CLICK_BACK = 5
     
 class _Button(PfObjectIMG):
-    cursor_hand     = SDL_SYSTEM_CURSOR_HAND    # как выглядит мыш при наведение
-    cursor_arrow    = SDL_SYSTEM_CURSOR_ARROW   # как выглядит мыш когда убираем мыш с кнопки
-
-    _IsActiveSystemCursor = False # активный ли курсор
-
     is_click: Callable[[int], None]
 
     def __init__(self, page, left_top: Point | tuple[int, int], image: Surface, *, is_click: Callable[[int], None] | None = None):
@@ -33,28 +28,14 @@ class _Button(PfObjectIMG):
         """
         super().__init__(page, left_top, image)
         self.is_click = (lambda _: None) if is_click is None else is_click
+        self.mouse = Switch(SYSTEM_CURSOR_HAND, SYSTEM_CURSOR_ARROW)
 
     def mousemotion(self, common: CommonEvent, motion: MouseMotionEvent):
-        if self.rect.collidepoint(motion.x, motion.y):
-            # для смены курсора
-            self._IsActiveSystemCursor = True
-            hand_cursor = SDL_CreateSystemCursor(self.cursor_hand)
-            SDL_SetCursor(hand_cursor)
-        else:
-            if self._IsActiveSystemCursor:
-                self.stop()
+        self.mouse.mousemotion(self.rect, motion)
 
     def mousebuttondown(self, common: CommonEvent, button: MouseButtonEvent):
         if self.rect.collidepoint(button.x, button.y):
             self.is_click(button)
-
-    def stop(self):
-        """
-        Сменяет тип мыши на self.cursor_arrow.
-        """
-        self._IsActiveSystemCursor = False
-        hand_cursor = SDL_CreateSystemCursor(self.cursor_arrow)
-        SDL_SetCursor(hand_cursor)
 
     def click(self,event: Event, i: int) -> bool:
         if event.type == MOUSEBUTTONDOWN:
@@ -64,29 +45,61 @@ class _Button(PfObjectIMG):
     
 
     # Функции для отслеживания разных нажатий
-    def lcm(self, event: Event) -> bool: return self.click(event, ButtonClick.PCM)
-    def pcm(self, event: Event) -> bool: return self.click(event, ButtonClick.LCM)
-    def scm(self, event: Event) -> bool: return self.click(event, ButtonClick.SCR)
-    def forward(self, event: Event) -> bool: return self.click(event, ButtonClick.FORWARD)
-    def back(self, event: Event) -> bool: return self.click(event, ButtonClick.BACK)
+    def lcm(self, event: Event) -> bool: return self.click(event, BUTTON_CLICK_PCM)
+    def pcm(self, event: Event) -> bool: return self.click(event, BUTTON_CLICK_LCM)
+    def scm(self, event: Event) -> bool: return self.click(event, BUTTON_CLICK_SCR)
+    def forward(self, event: Event) -> bool: return self.click(event, BUTTON_CLICK_FORWARD)
+    def back(self, event: Event) -> bool: return self.click(event, BUTTON_CLICK_BACK)
     
-    def copy(self) -> "_Button":
+    def copy(self):
         cop = copy(self)
         return cop
 
     def setIsClick(self, fun: Callable[[int], None]) -> Callable[[int], None]:
         """
         Функция которая принимает другую функцию что бы вызвать ее во время нажатия. 
-        Эта функция принимает int флаг в ButtonClick.
+        Эта функция принимает int флаг в BUTTON_CLICK_*.
         """
         self._IsActiveSystemCursor = fun
         return fun
 
     def measure(self, avail_w, avail_h):
-        if self.width <= 0 or self.height <= 0:
-            return 0, 0
+        if self.width <= 0 or self.height <= 0: return 0, 0
         a = min(avail_w / self.width, avail_h / self.height)
         return self.width * a, self.height * a
+
+    def stop(self) -> None:
+        "Сменяет тип мыши на self.cursor_arrow."
+        return self.mouse.stop()
+
+    def start(self) -> None:
+        "Сменяет тип мыши на self.cursor_hand."
+        return self.mouse.start()
+    
+    @property
+    def cursor_hand(self) -> int:
+        return self.mouse.cursor_hand
+
+    @cursor_hand.setter
+    def cursor_hand(self, cursor_hand: int) -> None:
+        self.mouse.cursor_hand = cursor_hand
+
+    @property
+    def cursor_arrow(self) -> int:
+        return self.mouse.cursor_arrow
+
+    @cursor_arrow.setter
+    def cursor_arrow(self, cursor_arrow: int) -> None:
+        self.mouse.cursor_arrow = cursor_arrow
+
+    @property
+    def IsActiveSystemCursor(self) -> bool:
+        return self.mouse.IsActiveSystemCursor
+
+    @IsActiveSystemCursor.setter
+    def IsActiveSystemCursor(self, IsActiveSystemCursor: bool) -> None:
+        self.mouse.IsActiveSystemCursor = IsActiveSystemCursor
+
 
 class _AnimationButton(_Button):
     def __init__(self, page, left_top: list[int, int] | Point, image: Surface,  animation: FrameAnimationButton = FrameAnimationButton(), *, is_click: Callable[[int], None] | None = None):

@@ -4,8 +4,7 @@ from ....easel import Surface
 class Button(_Button):
     def draw(self, screen: Surface):
         screen.blit(self.img, (self.left, self.top))
-        
-
+    
 
 class AnimationButton(_AnimationButton):
     def draw(self, screen: Surface):

@@ -5,6 +5,18 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Платформа для сборки'
+        type: choice
+        required: true
+        default: 'all'
+        options:
+          - all
+          - linux
+          - windows
+          - macos
+          - android
 
 jobs:
   build_wheels:

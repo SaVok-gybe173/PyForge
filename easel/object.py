@@ -590,7 +590,7 @@ class PfObjectIMG(PfObject):
         """
         self.img = self.img.convert_alpha()
         return self.img
-
+    
     @property
     def width(self) -> int:
         return super().width

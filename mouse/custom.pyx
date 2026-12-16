@@ -14,7 +14,7 @@ cdef class Switch:
     cpdef void mousemotion(self, Rect rect, motion: MouseMotionEvent):
         if rect.collidepoint(motion.x, motion.y):
             # для смены курсора
-            self.stop()
+            self.start()
         else:
             if self.IsActiveSystemCursor:
                 self.stop()

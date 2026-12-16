@@ -6,7 +6,7 @@ class Switch:
     cursor_hand: int
     cursor_arrow: int
 
-    _IsActiveSystemCursor: bool
+    IsActiveSystemCursor: bool
 
     def __init__(self, cursor_hand: int = SYSTEM_CURSOR_HAND, cursor_arrow: int = SYSTEM_CURSOR_ARROW) -> None:
         """

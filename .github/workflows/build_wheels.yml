@@ -19,23 +19,32 @@ on:
           - android
 
 jobs:
+  prepare_matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+    steps:
+      - id: set-matrix
+        run: |
+          if [[ "${{ inputs.platform }}" == "all" || -z "${{ inputs.platform }}" ]]; then
+            echo 'matrix={"include":[{"os":"ubuntu-latest","platform":"linux"},{"os":"windows-latest","platform":"windows"},{"os":"macos-26","platform":"macos"},{"os":"ubuntu-latest","platform":"android"}]}' >> $GITHUB_OUTPUT
+          else
+            case "${{ inputs.platform }}" in
+              linux)   echo 'matrix={"include":[{"os":"ubuntu-latest","platform":"linux"}]}' >> $GITHUB_OUTPUT ;;
+              windows) echo 'matrix={"include":[{"os":"windows-latest","platform":"windows"}]}' >> $GITHUB_OUTPUT ;;
+              macos)   echo 'matrix={"include":[{"os":"macos-26","platform":"macos"}]}' >> $GITHUB_OUTPUT ;;
+              android) echo 'matrix={"include":[{"os":"ubuntu-latest","platform":"android"}]}' >> $GITHUB_OUTPUT ;;
+              *)       echo 'matrix={"include":[]}' >> $GITHUB_OUTPUT ;;
+            esac
+          fi
+
   build_wheels:
+    needs: prepare_matrix
     name: Build wheels on ${{ matrix.os }} for ${{ matrix.platform || 'native' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            platform: linux
-          - os: windows-latest
-            platform: windows
-          - os: macos-26
-            platform: macos
-          - os: ubuntu-latest
-            platform: android
-          #- os: macos-26
-          #  platform: ios
+      matrix: ${{ fromJSON(needs.prepare_matrix.outputs.matrix) }}
 
     steps:
       - uses: actions/checkout@v4
@@ -50,6 +59,7 @@ jobs:
         uses: docker/setup-qemu-action@v3
         with:
           platforms: all
+
       - name: Set up Android SDK (for Android build)
         if: matrix.platform == 'android'
         uses: android-actions/setup-android@v4

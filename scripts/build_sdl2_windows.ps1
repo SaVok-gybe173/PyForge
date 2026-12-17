@@ -27,7 +27,7 @@ foreach ($arch in @("x64", "x86")) {
     Copy-Item -Force (Join-Path $src "*.lib") $dst
 }
 
-Write-Host " SDL2 lib/x64 "
-Get-ChildItem "$installRoot\lib\x64" | Select-Object Name
-Write-Host " SDL2 lib/x86 "
-Get-ChildItem "$installRoot\lib\x86" | Select-Object Name
+Write-Host "=== .sdl2-install/lib/x64 ==="
+Get-ChildItem "$installRoot\lib\x64" -ErrorAction SilentlyContinue | Select-Object Name
+Write-Host "=== .sdl2-install/lib/x86 ==="
+Get-ChildItem "$installRoot\lib\x86" -ErrorAction SilentlyContinue | Select-Object Name

@@ -28,11 +28,14 @@ Copy-Item -Recurse -Force "$sdlRoot\include\SDL2\*" "$installRoot\include\SDL2\"
 foreach ($arch in @("x64", "x86")) {
     $src = Join-Path $sdlRoot "lib\$arch"
     $dst = Join-Path $installRoot "lib\$arch"
+    if (-not (Test-Path $src)) {
+        Write-Host "WARN: нет $src"
+        continue
+    }
     New-Item -ItemType Directory -Force -Path $dst | Out-Null
     Copy-Item -Force (Join-Path $src "*.lib") $dst
 }
-
-Write-Host "=== .sdl2-install/lib/x64 ==="
+Write-Host "=== lib\x64 ==="
 Get-ChildItem "$installRoot\lib\x64" -ErrorAction SilentlyContinue | Select-Object Name
-Write-Host "=== .sdl2-install/lib/x86 ==="
+Write-Host "=== lib\x86 ==="
 Get-ChildItem "$installRoot\lib\x86" -ErrorAction SilentlyContinue | Select-Object Name

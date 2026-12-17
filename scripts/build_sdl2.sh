@@ -63,17 +63,32 @@ elif [ "$PLATFORM" = "windows" ]; then
     else
         python -m zipfile -e "$ZIP" "$TMP"
     fi
+
     ROOT="$TMP/SDL2-${SDL2_VERSION}"
     [ -d "$ROOT" ] || ROOT="$(find "$TMP" -maxdepth 1 -mindepth 1 -type d | head -n1)"
 
-    cp -a "$ROOT/include/SDL2/"* "$INSTALL_ROOT/include/SDL2/"
+    # include: либо include/SDL2/*, либо плоско include/*.h
+    mkdir -p "$INSTALL_ROOT/include/SDL2"
+    if [ -d "$ROOT/include/SDL2" ]; then
+        cp -a "$ROOT/include/SDL2/"* "$INSTALL_ROOT/include/SDL2/"
+    else
+        cp -a "$ROOT/include/"*.h "$INSTALL_ROOT/include/SDL2/"
+        for sub in "$ROOT/include/"*/; do
+            [ -d "$sub" ] && cp -a "$sub"* "$INSTALL_ROOT/include/SDL2/" 2>/dev/null || true
+        done
+    fi
+
+    # lib: x64 и x86 в подпапки
     for arch in x64 x86; do
         if [ -d "$ROOT/lib/$arch" ]; then
             mkdir -p "$INSTALL_ROOT/lib/$arch"
             cp -a "$ROOT/lib/$arch/"*.lib "$INSTALL_ROOT/lib/$arch/"
+        else
+            echo "[SDL2] WARN: нет $ROOT/lib/$arch"
         fi
     done
-    # x64 плоско — для локальной 64-битной сборки (dev_build.py)
+
+    # x64 плоско - для локальной 64-битной сборки (dev_build.py)
     cp -a "$INSTALL_ROOT/lib/x64/"*.lib "$INSTALL_ROOT/lib/" 2>/dev/null || true
 
 # LINUX / MACOS

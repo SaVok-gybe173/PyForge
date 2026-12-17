@@ -24,7 +24,7 @@ build-verbosity = 1
 [tool.cibuildwheel.linux]
 archs = ["auto", "i686", "aarch64"]
 environment = "PYTHONSAFEPATH=1"
-before-all = "bash scripts/build_sdl2_linux.sh"
+before-all = "dnf install -y SDL2-devel && mkdir -p /project/.sdl2-install/lib /project/.sdl2-install/include/SDL2 && cp -a /usr/lib64/libSDL2* /project/.sdl2-install/lib/ 2>/dev/null; cp -a /usr/include/SDL2/* /project/.sdl2-install/include/SDL2/ 2>/dev/null; cd /project/.sdl2-install/lib && (ls libSDL2-*.so.* >/dev/null 2>&1 && ln -sf libSDL2-*.so.* libSDL2.so) || true; ls -l /project/.sdl2-install/lib"
 
 [tool.cibuildwheel.windows]
 archs = ["AMD64", "x86"]

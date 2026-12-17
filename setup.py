@@ -1,5 +1,6 @@
 import os
 import sys
+import struct
 
 _here = os.path.dirname(os.path.abspath(__file__))
 _here_real = os.path.normcase(os.path.realpath(_here))
@@ -70,9 +71,22 @@ def _cleanup():
     shutil.rmtree(STAGE_DIR, ignore_errors=True)
 
 SDL2_ROOT = os.path.join(_here, ".sdl2-install")
-SDL2_INCLUDE = os.path.join(SDL2_ROOT, "include")
-SDL2_LIB = os.path.join(SDL2_ROOT, "lib")
+SDL2_INCLUDE = os.path.join(SDL2_ROOT, "include", "SDL2")
 
+_POINTER_BITS = struct.calcsize("P") * 8
+
+
+def _sdl2_lib_dir():
+    base = os.path.join(SDL2_ROOT, "lib")
+    # Windows VC-zip: lib\x64 и lib\x86
+    if os.path.isdir(os.path.join(base, "x64")) or os.path.isdir(os.path.join(base, "x86")):
+        arch = "x64" if _POINTER_BITS == 64 else "x86"
+        return os.path.join(base, arch)
+    # Linux/macOS: lib/ напрямую
+    return base
+
+
+SDL2_LIB_DIR = _sdl2_lib_dir()
 
 def _is_android():
     return (
@@ -106,7 +120,7 @@ def _build_extensions():
                     _here,
                     SDL2_INCLUDE,
                 ],
-                library_dirs=[SDL2_LIB],
+                library_dirs=[SDL2_LIB_DIR],
                 libraries=libraries,
                 extra_link_args=extra_link_args,
             )

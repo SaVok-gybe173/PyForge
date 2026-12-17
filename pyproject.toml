@@ -28,9 +28,12 @@ before-all = "bash scripts/build_sdl2_linux.sh"
 
 [tool.cibuildwheel.windows]
 archs = ["AMD64", "x86"]
+before-all = "powershell -ExecutionPolicy Bypass -File scripts/build_sdl2_windows.ps1"
 
 [tool.cibuildwheel.macos]
 archs = ["x86_64", "arm64", "universal2"]
+before-all = "brew install sdl2 && mkdir -p /project/.sdl2-install/lib /project/.sdl2-install/include && cp -a $(brew --prefix sdl2)/lib/libSDL2* /project/.sdl2-install/lib/ && cp -a $(brew --prefix sdl2)/include/SDL2 /project/.sdl2-install/include/"
+
 
 [tool.cibuildwheel.android]
 # Для Android собираем SDL2 перед каждой сборкой колеса,

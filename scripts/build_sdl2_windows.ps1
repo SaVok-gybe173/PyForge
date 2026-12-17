@@ -20,6 +20,11 @@ if (Test-Path $installRoot) { Remove-Item -Recurse -Force $installRoot }
 New-Item -ItemType Directory -Force -Path "$installRoot\include\SDL2" | Out-Null
 Copy-Item -Recurse -Force "$sdlRoot\include\SDL2\*" "$installRoot\include\SDL2\"
 
+# include
+New-Item -ItemType Directory -Force -Path "$installRoot\include\SDL2" | Out-Null
+Copy-Item -Recurse -Force "$sdlRoot\include\SDL2\*" "$installRoot\include\SDL2\"
+
+# lib\x64 и lib\x86
 foreach ($arch in @("x64", "x86")) {
     $src = Join-Path $sdlRoot "lib\$arch"
     $dst = Join-Path $installRoot "lib\$arch"

@@ -1,4 +1,5 @@
 from libc.stdint cimport uint32_t
+from .error cimport SDL_GetError
 
 cdef class SDL_DisplayMode:
 
@@ -42,7 +43,6 @@ cdef class SDL_DisplayMode:
                 f"w={self._mode.w}, h={self._mode.h}, "
                 f"refresh_rate={self._mode.refresh_rate})")
 
-
 cpdef int SDL_GetNumDisplayModes(int display_index):
     return c_SDL_GetNumDisplayModes(display_index)
 
@@ -50,18 +50,33 @@ cpdef int SDL_GetNumDisplayModes(int display_index):
 cpdef SDL_DisplayMode SDL_GetCurrentDisplayMode(int display_index):
     cdef SDL_DisplayMode result = SDL_DisplayMode()
     if c_SDL_GetCurrentDisplayMode(display_index, &result._mode) != 0:
-        raise RuntimeError(
-            "SDL_GetCurrentDisplayMode: " #+
-            #_sdl.SDL_GetError().decode('utf-8', 'replace')
-        )
+        raise RuntimeError("SDL_GetCurrentDisplayMode: " + SDL_GetError())
     return result
 
 
 cpdef SDL_DisplayMode SDL_GetDesktopDisplayMode(int display_index):
     cdef SDL_DisplayMode result = SDL_DisplayMode()
     if c_SDL_GetDesktopDisplayMode(display_index, &result._mode) != 0:
-        raise RuntimeError(
-            "SDL_GetDesktopDisplayMode: " #+
-            #_sdl.SDL_GetError().decode('utf-8', 'replace')
-        )
+        raise RuntimeError("SDL_GetDesktopDisplayMode: " + SDL_GetError())
     return result
+
+
+cdef class SDL_Window:
+
+    def __cinit__(self, title, int x, int y, int w, int h, uint32_t flags = 0):
+        if isinstance(title, str):
+            title = title.encode('utf-8')
+        self._ptr = c_SDL_CreateWindow(<const char*>title, x, y, w, h, flags)
+        if self._ptr == NULL:
+            raise RuntimeError("SDL_CreateWindow failed")
+
+    def __dealloc__(self):
+        if self._ptr != NULL:
+            c_SDL_DestroyWindow(self._ptr)
+            self._ptr = NULL
+
+cpdef SDL_Window SDL_CreateWindow(title, int x, int y, int w, int h, uint32_t flags = 0):
+    return SDL_Window(title, x, y, w, h, flags)
+
+cpdef void SDL_DestroyWindow(SDL_Window window):
+    window.__dealloc__()

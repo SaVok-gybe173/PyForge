@@ -1,0 +1,7 @@
+*.pyd
+*.so
+*.dll
+*.lib
+*.c
+*.h
+*.html

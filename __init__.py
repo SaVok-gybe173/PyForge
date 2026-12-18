@@ -1,9 +1,13 @@
 from PyForge.base.logger import printError, printInfo
 from typing import Final, overload
-
-import sdl2
+from ._sdl2.sdl import SDL_INIT_TIMER, SDL_Init, SDL_INIT_AUDIO, SDL_INIT_VIDEO, SDL_INIT_JOYSTICK, SDL_INIT_HAPTIC, SDL_INIT_GAMECONTROLLER, SDL_INIT_EVENTS, SDL_INIT_SENSOR
 import sys
 import os
+
+if sys.platform == "win32":
+    _dll_dir = os.path.join(os.path.dirname(__file__), "_sdl2")
+    if os.path.isdir(_dll_dir):
+        os.add_dll_directory(_dll_dir)
 
 try:
     import multiprocessing
@@ -16,46 +20,46 @@ _InitializedDevices: int = 0
 
 def initSDL2() -> int:
     global _InitializedDevices
-    if sdl2.SDL_Init(sdl2.SDL_INIT_TIMER) == 0: # таймеры
-        _InitializedDevices = _InitializedDevices | sdl2.SDL_INIT_TIMER
+    if SDL_Init(SDL_INIT_TIMER) == 0: # таймеры
+        _InitializedDevices = _InitializedDevices | SDL_INIT_TIMER
         printInfo("[+] SDL_INIT_TIMER Успешно")
     else:
-        printInfo(f"[-] SDL_INIT_TIMER Ошибка {sdl2.SDL_GetError()}")
-    if sdl2.SDL_Init(sdl2.SDL_INIT_AUDIO) == 0: # звук
-        _InitializedDevices = _InitializedDevices | sdl2.SDL_INIT_AUDIO
+        printInfo(f"[-] SDL_INIT_TIMER Ошибка {SDL_GetError()}")
+    if SDL_Init(SDL_INIT_AUDIO) == 0: # звук
+        _InitializedDevices = _InitializedDevices | SDL_INIT_AUDIO
         printInfo("[+] SDL_INIT_AUDIO Успешно")
     else:
-        printInfo(f"[-] SDL_INIT_AUDIO Ошибка {sdl2.SDL_GetError()}")
-    if sdl2.SDL_Init(sdl2.SDL_INIT_VIDEO) == 0: # видео + окна + события
-        _InitializedDevices = _InitializedDevices | sdl2.SDL_INIT_VIDEO
+        printInfo(f"[-] SDL_INIT_AUDIO Ошибка {SDL_GetError()}")
+    if SDL_Init(SDL_INIT_VIDEO) == 0: # видео + окна + события
+        _InitializedDevices = _InitializedDevices | SDL_INIT_VIDEO
         printInfo("[+] SDL_INIT_VIDEO Успешно")
     else:
-        printInfo(f"[-] SDL_INIT_VIDEO Ошибка {sdl2.SDL_GetError()}")
-    if sdl2.SDL_Init(sdl2.SDL_INIT_JOYSTICK) == 0: # джойстики
-        _InitializedDevices = _InitializedDevices | sdl2.SDL_INIT_JOYSTICK
+        printInfo(f"[-] SDL_INIT_VIDEO Ошибка {SDL_GetError()}")
+    if SDL_Init(SDL_INIT_JOYSTICK) == 0: # джойстики
+        _InitializedDevices = _InitializedDevices | SDL_INIT_JOYSTICK
         printInfo("[+] SDL_INIT_JOYSTICK Успешно")
     else:
-        printInfo(f"[-] SDL_INIT_JOYSTICK Ошибка {sdl2.SDL_GetError()}")
-    if sdl2.SDL_Init(sdl2.SDL_INIT_HAPTIC) == 0: # вибрация
-        _InitializedDevices = _InitializedDevices | sdl2.SDL_INIT_HAPTIC
+        printInfo(f"[-] SDL_INIT_JOYSTICK Ошибка {SDL_GetError()}")
+    if SDL_Init(SDL_INIT_HAPTIC) == 0: # вибрация
+        _InitializedDevices = _InitializedDevices | SDL_INIT_HAPTIC
         printInfo("[+] SDL_INIT_HAPTIC Успешно")
     else:
-        printInfo(f"[-] SDL_INIT_HAPTIC Ошибка {sdl2.SDL_GetError()}")
-    if sdl2.SDL_Init(sdl2.SDL_INIT_GAMECONTROLLER) == 0: # геймпады
-        _InitializedDevices = _InitializedDevices | sdl2.SDL_INIT_GAMECONTROLLER
+        printInfo(f"[-] SDL_INIT_HAPTIC Ошибка {SDL_GetError()}")
+    if SDL_Init(SDL_INIT_GAMECONTROLLER) == 0: # геймпады
+        _InitializedDevices = _InitializedDevices | SDL_INIT_GAMECONTROLLER
         printInfo("[+] SDL_INIT_GAMECONTROLLER Успешно")
     else:
-        printInfo(f"[-] SDL_INIT_GAMECONTROLLER Ошибка {sdl2.SDL_GetError()}")
-    if sdl2.SDL_Init(sdl2.SDL_INIT_EVENTS) == 0: # очередь событий
-        _InitializedDevices = _InitializedDevices | sdl2.SDL_INIT_EVENTS
+        printInfo(f"[-] SDL_INIT_GAMECONTROLLER Ошибка {SDL_GetError()}")
+    if SDL_Init(SDL_INIT_EVENTS) == 0: # очередь событий
+        _InitializedDevices = _InitializedDevices | SDL_INIT_EVENTS
         printInfo("[+] SDL_INIT_EVENTS Успешно")
     else:
-        printInfo(f"[-] SDL_INIT_EVENTS Ошибка {sdl2.SDL_GetError()}")
-    if sdl2.SDL_Init(sdl2.SDL_INIT_SENSOR) == 0: # датчики
-        _InitializedDevices = _InitializedDevices | sdl2.SDL_INIT_SENSOR
+        printInfo(f"[-] SDL_INIT_EVENTS Ошибка {SDL_GetError()}")
+    if SDL_Init(SDL_INIT_SENSOR) == 0: # датчики
+        _InitializedDevices = _InitializedDevices | SDL_INIT_SENSOR
         printInfo("[+] SDL_INIT_SENSOR Успешно")
     else:
-        printInfo(f"[-] SDL_INIT_SENSOR Ошибка {sdl2.SDL_GetError()}")
+        printInfo(f"[-] SDL_INIT_SENSOR Ошибка {SDL_GetError()}")
     return _InitializedDevices
 
 def init() -> int:

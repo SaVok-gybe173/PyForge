@@ -1,0 +1,27 @@
+SDL.h — https://github.com/libsdl-org/SDL/blob/SDL2/include/SDL.h
+
+SDL_video.h — https://github.com/libsdl-org/SDL/blob/SDL2/include/SDL_video.h
+
+SDL_render.h — https://github.com/libsdl-org/SDL/blob/SDL2/include/SDL_render.h
+
+SDL_events.h — https://github.com/libsdl-org/SDL/blob/SDL2/include/SDL_events.h
+
+SDL_surface.h — https://github.com/libsdl-org/SDL/blob/SDL2/include/SDL_surface.h
+
+SDL_rect.h — https://github.com/libsdl-org/SDL/blob/SDL2/include/SDL_rect.h
+
+SDL_pixels.h — https://github.com/libsdl-org/SDL/blob/SDL2/include/SDL_pixels.h
+
+SDL_keyboard.h — https://github.com/libsdl-org/SDL/blob/SDL2/include/SDL_keyboard.h
+
+SDL_mouse.h — https://github.com/libsdl-org/SDL/blob/SDL2/include/SDL_mouse.h
+
+SDL_timer.h — https://github.com/libsdl-org/SDL/blob/SDL2/include/SDL_timer.h
+
+SDL_filesystem.h — https://github.com/libsdl-org/SDL/blob/SDL2/include/SDL_filesystem.h
+
+SDL_error.h — https://github.com/libsdl-org/SDL/blob/SDL2/include/SDL_error.h
+
+SDL_stdinc.h — https://github.com/libsdl-org/SDL/blob/SDL2/include/SDL_stdinc.h
+
+SDL_rwops.h — https://github.com/libsdl-org/SDL/blob/SDL2/include/SDL_rwops.h

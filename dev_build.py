@@ -26,13 +26,9 @@ def _has_sdl2():
     libs = os.listdir(lib_dir)
     print(f"[SDL2] _has_sdl2: lib = {libs}")
 
-    for f in libs:
-        low = f.lower()
-        if low.startswith("libsdl2") or low.startswith("sdl2"):
-            return True
-
-    print("[SDL2] _has_sdl2: в lib нет SDL2.lib / libSDL2*")
-    return False
+    has_lib = any(f.lower().startswith(("libsdl2", "sdl2")) for f in libs)
+    has_dll = any(f.lower() == "sdl2.dll" for f in libs) if platform.system() == "Windows" else True
+    return has_lib and has_dll
 
 
 def _download_windows():
@@ -75,7 +71,7 @@ def _download_windows():
     lib_dst = os.path.join(SDL2_ROOT, "lib")
     os.makedirs(lib_dst, exist_ok=True)
     for f in os.listdir(lib_src):
-        if f.lower().endswith(".lib"):
+        if f.lower().endswith((".lib", ".dll")):
             shutil.copy2(os.path.join(lib_src, f), os.path.join(lib_dst, f))
 
     print("[SDL2] После копирования:")
@@ -150,8 +146,29 @@ def ensure_sdl2():
         raise RuntimeError(f"SDL2 не установился в {SDL2_ROOT}. Проверь лог выше.")
 
 
+def _copy_dll_next_to_pyd():
+    """Копирует SDL2.dll в PyForge/_sdl2/, чтобы Windows-загрузчик её нашёл."""
+    if platform.system() != "Windows":
+        return
+    import struct
+    arch = "x64" if struct.calcsize("P") == 8 else "x86"
+    src = os.path.join(SDL2_ROOT, "lib", arch, "SDL2.dll")
+    if not os.path.isfile(src):
+        src = os.path.join(SDL2_ROOT, "lib", "SDL2.dll")  # плоская установка (как в _download_windows)
+    if not os.path.isfile(src):
+        print(f"[SDL2] WARN: SDL2.dll не найден ни в lib/{arch}, ни в lib/")
+        return
+    dst_dir = os.path.join(HERE, "_sdl2")
+    if not os.path.isdir(dst_dir):
+        print(f"[SDL2] WARN: нет папки {dst_dir} — некуда копировать DLL")
+        return
+    shutil.copy2(src, os.path.join(dst_dir, "SDL2.dll"))
+    print(f"[SDL2] SDL2.dll -> {os.path.join(dst_dir, 'SDL2.dll')}")
+
+
 if __name__ == "__main__":
     ensure_sdl2()
+    _copy_dll_next_to_pyd()
     sys.exit(subprocess.call(
         [sys.executable, os.path.join(HERE, "dev_setup.py"), "build_ext", "--inplace", "--force"],
         cwd=HERE,

@@ -83,8 +83,7 @@ elif [ "$PLATFORM" = "windows" ]; then
         if [ -d "$ROOT/lib/$arch" ]; then
             mkdir -p "$INSTALL_ROOT/lib/$arch"
             cp -a "$ROOT/lib/$arch/"*.lib "$INSTALL_ROOT/lib/$arch/"
-        else
-            echo "[SDL2] WARN: нет $ROOT/lib/$arch"
+            cp -a "$ROOT/lib/$arch/"*.dll "$INSTALL_ROOT/lib/$arch/"
         fi
     done
 

@@ -66,6 +66,14 @@ def _stage_package():
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copy2(src, dst)
 
+            # Копируем SDL2.dll в staged-пакет, чтобы она попала в wheel
+            if sys.platform == "win32":
+                src_dll = os.path.join(SDL2_LIB_DIR, "SDL2.dll")
+                if os.path.isfile(src_dll):
+                    dst_dll = os.path.join(STAGE_DIR, "_sdl2", "SDL2.dll")
+                    os.makedirs(os.path.dirname(dst_dll), exist_ok=True)
+                    shutil.copy2(src_dll, dst_dll)
+
 
 def _cleanup():
     shutil.rmtree(STAGE_DIR, ignore_errors=True)
@@ -140,7 +148,8 @@ def main():
     version="0.1.0",
     packages=packages,
     package_dir={"": "."},
-    include_package_data=False,
+    include_package_data=True,
+    package_data={"PyForge._sdl2": ["*.dll"]},
     ext_modules=cythonize(
         _build_extensions(),
         language_level=3,

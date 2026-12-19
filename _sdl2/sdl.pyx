@@ -3,14 +3,6 @@ from libc.stdint cimport (
     uint8_t, uint16_t, uint32_t, uint64_t,
 )
 
-cdef extern from "SDL.h":
-
-    uint32_t c_SDL_Init "SDL_Init"(uint32_t flags)
-    uint32_t c_SDL_InitSubSystem "SDL_InitSubSystem"(uint32_t flags)
-    void c_SDL_QuitSubSystem "SDL_QuitSubSystem"(uint32_t flags)
-    uint32_t c_SDL_WasInit "SDL_WasInit"(uint32_t flags)
-    void c_SDL_Quit "SDL_Quit"()
-
 cpdef uint32_t SDL_Init(uint32_t flags = 0):
     """Инициализация подсистем SDL. Возвращает 0 при успехе."""
     return c_SDL_Init(flags)

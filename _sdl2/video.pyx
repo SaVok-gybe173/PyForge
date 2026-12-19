@@ -92,3 +92,38 @@ cpdef bint SDL_WINDOWPOS_ISUNDEFINED(unsigned int x):
 
 cpdef bint SDL_WINDOWPOS_ISCENTERED(unsigned int x):
     return c_SDL_WINDOWPOS_ISCENTERED(x) != 0
+
+cpdef int SDL_GetNumVideoDrivers():
+    return c_SDL_GetNumVideoDrivers()
+
+cpdef str SDL_GetVideoDriver(int index):
+    cdef const char* name = c_SDL_GetVideoDriver(index)
+    if name == NULL:
+        return ""
+    return name.decode('utf-8', 'replace')
+
+cpdef int SDL_VideoInit(driver_name = None):
+    if driver_name is None:
+        return c_SDL_VideoInit(NULL)
+    
+    if isinstance(driver_name, str):
+        driver_name = driver_name.encode('utf-8')
+    return c_SDL_VideoInit(<const char*>driver_name)
+
+cpdef void SDL_VideoQuit():
+    c_SDL_VideoQuit()
+
+cpdef str SDL_GetCurrentVideoDriver():
+    cdef const char* name = c_SDL_GetCurrentVideoDriver()
+    if name == NULL:
+        return ""
+    return name.decode('utf-8', 'replace')
+
+cpdef int SDL_GetNumVideoDisplays():
+    return c_SDL_GetNumVideoDisplays()
+
+cpdef str SDL_GetDisplayName():
+    cdef const char* name = c_SDL_GetDisplayName()
+    if name == NULL:
+        return ""
+    return name.decode('utf-8', 'replace')

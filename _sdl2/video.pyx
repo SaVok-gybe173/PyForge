@@ -1,5 +1,6 @@
 from libc.stdint cimport uint32_t
 from .error cimport SDL_GetError
+from .rect cimport SDL_Point
 
 cdef class SDL_DisplayMode:
 
@@ -127,3 +128,37 @@ cpdef str SDL_GetDisplayName(int displayIndex):
     if name == NULL:
         return ""
     return name.decode('utf-8', 'replace')
+
+#
+cpdef size_t SDL_GetClosestDisplayModePtr(int display_index, SDL_DisplayMode mode):
+    cdef SDL_DisplayMode closest = SDL_DisplayMode()
+    cdef c_SDL_DisplayMode* result = c_SDL_GetClosestDisplayMode(
+        display_index, &mode._mode, &closest._mode)
+    if result == NULL:
+        return 0
+    return <size_t>result
+
+cpdef int SDL_GetPointDisplayIndex(object point):
+    cdef c_SDL_Point _p
+
+    if isinstance(point, SDL_Point):
+        _p.x = <int>(<SDL_Point>point)._point.x
+        _p.y = <int>(<SDL_Point>point)._point.y
+    elif isinstance(point, (tuple, list)):
+        _p.x = <int>point[0]
+        _p.y = <int>point[1]
+    else:
+        _p.x = <int>point.x
+        _p.y = <int>point.y
+
+    return c_SDL_GetPointDisplayIndex(&_p)
+
+cpdef bytes SDL_GetWindowICCProfile(SDL_Window window):
+    cdef size_t size = 0
+    cdef void* ptr
+
+    ptr = c_SDL_GetWindowICCProfile(window._ptr, &size)
+    if ptr == NULL: return b''
+    data = (<char*>ptr)[:size]
+    c_SDL_free(ptr)
+    return data

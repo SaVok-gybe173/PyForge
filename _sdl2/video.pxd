@@ -1,4 +1,13 @@
-from libc.stdint cimport uint32_t
+from libc.stdint cimport uint32_t, uint16_t
+
+from .rect cimport c_SDL_Rect, c_SDL_Point
+
+cdef extern from "SDL_stdinc.h":
+    void c_SDL_free "SDL_free" (void *mem)
+
+cdef extern from "SDL_surface.h":
+    ctypedef struct c_SDL_Surface "SDL_Surface":
+        pass
 
 cdef extern from "SDL_video.h":
 
@@ -14,6 +23,11 @@ cdef extern from "SDL_video.h":
 
     ctypedef void* c_SDL_GLContext "SDL_GLContext"
 
+    unsigned int c_SDL_WINDOWPOS_UNDEFINED_DISPLAY "SDL_WINDOWPOS_UNDEFINED_DISPLAY"(unsigned int x)
+    unsigned int c_SDL_WINDOWPOS_CENTERED_DISPLAY  "SDL_WINDOWPOS_CENTERED_DISPLAY" (unsigned int x)
+    int          c_SDL_WINDOWPOS_ISUNDEFINED       "SDL_WINDOWPOS_ISUNDEFINED"      (unsigned int x)
+    int          c_SDL_WINDOWPOS_ISCENTERED        "SDL_WINDOWPOS_ISCENTERED"       (unsigned int x)
+
     int c_SDL_GetNumVideoDrivers "SDL_GetNumVideoDrivers"()
     const char* c_SDL_GetVideoDriver "SDL_GetVideoDriver"(int index)
 
@@ -21,23 +35,126 @@ cdef extern from "SDL_video.h":
     void c_SDL_VideoQuit  "SDL_VideoQuit"  ()
 
     const char* c_SDL_GetCurrentVideoDriver "SDL_GetCurrentVideoDriver"()
+    int         c_SDL_GetNumVideoDisplays   "SDL_GetNumVideoDisplays"   ()
 
-
-    c_SDL_Window* c_SDL_CreateWindow "SDL_CreateWindow"(const char *title, int x, int y, int w, int h, uint32_t flags)
-    void          c_SDL_DestroyWindow "SDL_DestroyWindow" (c_SDL_Window *window)
-
-
+    const char* c_SDL_GetDisplayName        "SDL_GetDisplayName"        (int displayIndex)
+    int         c_SDL_GetDisplayBounds      "SDL_GetDisplayBounds"      (int displayIndex, c_SDL_Rect * rect)
+    int         c_SDL_GetDisplayUsableBounds"SDL_GetDisplayUsableBounds"(int displayIndex, c_SDL_Rect * rect)
+    int         c_SDL_GetDisplayDPI         "SDL_GetDisplayDPI"(int displayIndex, float * ddpi, float * hdpi, float * vdpi)
+    int         c_SDL_GetDisplayOrientation "SDL_GetDisplayOrientation" (int displayIndex)
     int         c_SDL_GetNumDisplayModes      "SDL_GetNumDisplayModes"    (int displayIndex)
-    int         c_SDL_GetCurrentDisplayMode   "SDL_GetCurrentDisplayMode" (int displayIndex, c_SDL_DisplayMode *mode)
+    int         SDL_GetDisplayMode(int displayIndex, int modeIndex, c_SDL_DisplayMode * mode)
+
     int         c_SDL_GetDesktopDisplayMode   "SDL_GetDesktopDisplayMode" (int displayIndex, c_SDL_DisplayMode *mode)
-    const char* c_SDL_GetDisplayName          "SDL_GetDisplayName"        (int displayIndex)
-    int         c_SDL_GetNumVideoDisplays     "SDL_GetNumVideoDisplays"   ()
+    int         c_SDL_GetCurrentDisplayMode   "SDL_GetCurrentDisplayMode" (int displayIndex, c_SDL_DisplayMode *mode)
+    c_SDL_DisplayMode* c_SDL_GetClosestDisplayMode "SDL_GetClosestDisplayMode" (int displayIndex, const c_SDL_DisplayMode *mode, c_SDL_DisplayMode *closest)
 
-    unsigned int c_SDL_WINDOWPOS_UNDEFINED_DISPLAY "SDL_WINDOWPOS_UNDEFINED_DISPLAY"(unsigned int x)
-    unsigned int c_SDL_WINDOWPOS_CENTERED_DISPLAY  "SDL_WINDOWPOS_CENTERED_DISPLAY" (unsigned int x)
-    int          c_SDL_WINDOWPOS_ISUNDEFINED       "SDL_WINDOWPOS_ISUNDEFINED"      (unsigned int x)
-    int          c_SDL_WINDOWPOS_ISCENTERED        "SDL_WINDOWPOS_ISCENTERED"       (unsigned int x)
+    int c_SDL_GetPointDisplayIndex "SDL_GetPointDisplayIndex"   (const c_SDL_Point *point)
+    int c_SDL_GetRectDisplayIndex "SDL_GetRectDisplayIndex"     (const c_SDL_Rect * rect)
+    int c_SDL_GetWindowDisplayIndex "SDL_GetWindowDisplayIndex" (c_SDL_Window * window)
 
+    int c_SDL_SetWindowDisplayMode "SDL_SetWindowDisplayMode"   (c_SDL_Window * window, const c_SDL_DisplayMode * mode)
+    int cSDL_GetWindowDisplayMode "SDL_GetWindowDisplayMode"    (c_SDL_Window * window, c_SDL_DisplayMode * mode)
+
+    void*  c_SDL_GetWindowICCProfile "SDL_GetWindowICCProfile" (c_SDL_Window *window, size_t *size)
+    
+    uint32_t c_SDL_GetWindowPixelFormat "SDL_GetWindowPixelFormat"(c_SDL_Window * window)
+
+
+    c_SDL_Window* c_SDL_CreateWindow "SDL_CreateWindow"         (const char *title, int x, int y, int w, int h, uint32_t flags)
+    c_SDL_Window* c_SDL_CreateWindowFrom "SDL_CreateWindowFrom" (const void *data)
+
+    uint32_t c_SDL_GetWindowID "SDL_GetWindowID"                (c_SDL_Window * window)
+    c_SDL_Window* c_SDL_GetWindowFromID "SDL_GetWindowFromID"   (uint32_t id)
+
+    uint32_t c_SDL_GetWindowFlags "SDL_GetWindowFlags"          (c_SDL_Window * window)
+
+    void c_SDL_SetWindowTitle "SDL_SetWindowTitle"              (c_SDL_Window * window, const char *title)
+    const char* c_SDL_GetWindowTitle "SDL_GetWindowTitle"       (c_SDL_Window * window)
+
+    void c_SDL_SetWindowIcon "SDL_SetWindowIcon"                (c_SDL_Window * window, c_SDL_Surface * icon)
+
+    void* c_SDL_SetWindowData "SDL_SetWindowData"               (c_SDL_Window * window, const char *name, void *userdata)
+    void* c_SDL_GetWindowData "SDL_GetWindowData"               (c_SDL_Window * window, const char *name)
+
+    void c_SDL_SetWindowPosition "SDL_SetWindowPosition"        (c_SDL_Window * window, int x, int y)
+    void c_SDL_GetWindowPosition  "SDL_GetWindowPosition"       (c_SDL_Window * window, int *x, int *y)
+
+    void c_SDL_SetWindowSize "SDL_SetWindowSize"                (c_SDL_Window * window, int w, int h)
+    void c_SDL_GetWindowSize "SDL_GetWindowSize"                (c_SDL_Window * window, int *w, int *h)
+    int c_SDL_GetWindowBordersSize "SDL_GetWindowBordersSize"   (c_SDL_Window * window, int *top, int *left, int *bottom, int *right)
+    void c_SDL_GetWindowSizeInPixels "SDL_GetWindowSizeInPixels"(c_SDL_Window * window, int *w, int *h)
+    void c_SDL_SetWindowMinimumSize "SDL_SetWindowMinimumSize"  (c_SDL_Window * window, int min_w, int min_h)
+    void c_SDL_GetWindowMinimumSize "SDL_GetWindowMinimumSize"  (c_SDL_Window * window, int *w, int *h)
+    void c_SDL_SetWindowMaximumSize "SDL_SetWindowMaximumSize"  (c_SDL_Window * window, int max_w, int max_h)
+    void c_SDL_GetWindowMaximumSize "SDL_GetWindowMaximumSize"  (c_SDL_Window * window, int *w, int *h)
+
+    void c_SDL_SetWindowBordered "SDL_SetWindowBordered"        (c_SDL_Window * window, int bordered)
+    void c_SDL_SetWindowResizable "SDL_SetWindowResizable"      (c_SDL_Window * window, int resizable)
+    void SDL_SetWindowAlwaysOnTop(c_SDL_Window * window, int on_top)
+
+    void SDL_ShowWindow(c_SDL_Window * window)
+    void SDL_HideWindow(c_SDL_Window * window)
+    void SDL_RaiseWindow(c_SDL_Window * window)
+    void SDL_MaximizeWindow(c_SDL_Window * window)
+    void SDL_MinimizeWindow(c_SDL_Window * window)
+    void SDL_RestoreWindow(c_SDL_Window * window)
+
+    int SDL_SetWindowFullscreen(c_SDL_Window * window, uint32_t flags)
+
+    int SDL_HasWindowSurface(c_SDL_Window *window)
+    c_SDL_Surface* SDL_GetWindowSurface(c_SDL_Window * window)
+    int SDL_UpdateWindowSurface(c_SDL_Window * window)
+    int SDL_UpdateWindowSurfaceRects(c_SDL_Window * window, const c_SDL_Rect * rects, int numrects)
+    int SDL_DestroyWindowSurface(c_SDL_Window *window)
+
+    void SDL_SetWindowGrab(c_SDL_Window * window, int grabbed)
+    void SDL_SetWindowKeyboardGrab(c_SDL_Window * window, int grabbed)
+    void SDL_SetWindowMouseGrab(c_SDL_Window * window, int grabbed)
+    int SDL_GetWindowGrab(c_SDL_Window * window)
+    int SDL_GetWindowKeyboardGrab(c_SDL_Window * window)
+    int SDL_GetWindowMouseGrab(c_SDL_Window * window)
+    c_SDL_Window* SDL_GetGrabbedWindow()
+
+    int SDL_SetWindowMouseRect(c_SDL_Window * window, const c_SDL_Rect * rect)
+    c_SDL_Rect*  SDL_GetWindowMouseRect(c_SDL_Window * window)
+    int SDL_SetWindowBrightness(c_SDL_Window * window, float brightness)
+    float SDL_GetWindowBrightness(c_SDL_Window * window)
+
+    int SDL_SetWindowOpacity(c_SDL_Window * window, float opacity)
+    int SDL_GetWindowOpacity(c_SDL_Window * window, float * out_opacity)
+
+    int SDL_SetWindowModalFor(c_SDL_Window * modal_window, c_SDL_Window * parent_window)
+    int SDL_SetWindowInputFocus(c_SDL_Window * window)
+
+    int SDL_SetWindowGammaRamp(SDL_Window * window, const uint16_t * red, const uint16_t * green, const uint16_t * blue)
+    int SDL_GetWindowGammaRamp(SDL_Window * window, uint16_t * red, uint16_t * green, uint16_t * blue)
+
+    int SDL_HitTest(c_SDL_Window *win, const c_SDL_Point *area, void *data)
+    int SDL_SetWindowHitTest(c_SDL_Window * window, SDL_HitTest callback, void *callback_data)
+
+    int SDL_FlashWindow(c_SDL_Window * window, int operation)
+    void c_SDL_DestroyWindow "SDL_DestroyWindow" (c_SDL_Window *window)
+    int SDL_IsScreenSaverEnabled()
+    void SDL_EnableScreenSaver()
+    void SDL_DisableScreenSaver()
+
+    int SDL_GL_LoadLibrary(const char *path)
+    void* SDL_GL_GetProcAddress(const char *proc)
+    void SDL_GL_UnloadLibrary()
+    int SDL_GL_ExtensionSupported(const char *extension)
+    void SDL_GL_ResetAttributes()
+    int SDL_GL_SetAttribute(int attr, int value)
+    int SDL_GL_GetAttribute(int attr, int *value)
+    SDL_GLContext SDL_GL_CreateContext(c_SDL_Window *window)
+    int SDL_GL_MakeCurrent(c_SDL_Window * window, SDL_GLContext context)
+    c_SDL_Window* SDL_GL_GetCurrentWindow()
+    SDL_GLContext SDL_GL_GetCurrentContext()
+    void SDL_GL_GetDrawableSize(c_SDL_Window * window, int *w, int *h)
+    int SDL_GL_SetSwapInterval(int interval)
+    int SDL_GL_GetSwapInterval()
+    void SDL_GL_SwapWindow(c_SDL_Window * window)
+    void SDL_GL_DeleteContext(SDL_GLContext context)
 
 
 cpdef enum:
@@ -163,6 +280,18 @@ cpdef enum:
     SDL_GL_CONTEXT_RESET_NO_NOTIFICATION = 0x0000
     SDL_GL_CONTEXT_RESET_LOSE_CONTEXT    = 0x0001
 
+    # SDL_HitTestResult
+    SDL_HITTEST_NORMAL                   = 0
+    SDL_HITTEST_DRAGGABLE                = 1
+    SDL_HITTEST_RESIZE_TOPLEFT           = 2
+    SDL_HITTEST_RESIZE_TOP               = 3
+    SDL_HITTEST_RESIZE_TOPRIGHT          = 4
+    SDL_HITTEST_RESIZE_RIGHT             = 5
+    SDL_HITTEST_RESIZE_BOTTOMRIGHT       = 6
+    SDL_HITTEST_RESIZE_BOTTOM            = 7
+    SDL_HITTEST_RESIZE_BOTTOMLEFT        = 8
+    SDL_HITTEST_RESIZE_LEFT              = 9
+
 
 
 # Объявление Python-класса (augmenting .pxd): поле _ptr объявлено здесь,
@@ -199,3 +328,8 @@ cpdef int SDL_GetNumDisplayModes(int display_index)
 
 cpdef SDL_DisplayMode SDL_GetCurrentDisplayMode(int display_index)
 cpdef SDL_DisplayMode SDL_GetDesktopDisplayMode(int display_index)
+
+cpdef size_t SDL_GetClosestDisplayModePtr(int display_index, SDL_DisplayMode mode)
+cpdef int SDL_GetPointDisplayIndex(object point)
+
+cpdef bytes SDL_GetWindowICCProfile(SDL_Window window)

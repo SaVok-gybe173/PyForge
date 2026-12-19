@@ -80,3 +80,15 @@ cpdef SDL_Window SDL_CreateWindow(title, int x, int y, int w, int h, uint32_t fl
 
 cpdef void SDL_DestroyWindow(SDL_Window window):
     window.__dealloc__()
+
+cpdef unsigned int SDL_WINDOWPOS_UNDEFINED_DISPLAY(unsigned int x):
+    return c_SDL_WINDOWPOS_UNDEFINED_DISPLAY(x)
+
+cpdef unsigned int SDL_WINDOWPOS_CENTERED_DISPLAY(unsigned int x):
+    return c_SDL_WINDOWPOS_CENTERED_DISPLAY(x)
+
+cpdef bint SDL_WINDOWPOS_ISUNDEFINED(unsigned int x):
+    return c_SDL_WINDOWPOS_ISUNDEFINED(x) != 0
+
+cpdef bint SDL_WINDOWPOS_ISCENTERED(unsigned int x):
+    return c_SDL_WINDOWPOS_ISCENTERED(x) != 0

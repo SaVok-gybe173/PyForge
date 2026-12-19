@@ -20,14 +20,12 @@ cdef extern from "SDL_video.h":
     int c_SDL_GetCurrentDisplayMode "SDL_GetCurrentDisplayMode" (int displayIndex, c_SDL_DisplayMode *mode)
     int c_SDL_GetDesktopDisplayMode "GetDesktopDisplayMode" (int displayIndex, c_SDL_DisplayMode *mode)
 
-cdef class SDL_DisplayMode:
-    cdef c_SDL_DisplayMode _mode
+    unsigned int c_SDL_WINDOWPOS_UNDEFINED_DISPLAY "SDL_WINDOWPOS_UNDEFINED_DISPLAY"(unsigned int x)
+    unsigned int c_SDL_WINDOWPOS_CENTERED_DISPLAY  "SDL_WINDOWPOS_CENTERED_DISPLAY" (unsigned int x)
+    int          c_SDL_WINDOWPOS_ISUNDEFINED       "SDL_WINDOWPOS_ISUNDEFINED"      (unsigned int x)
+    int          c_SDL_WINDOWPOS_ISCENTERED        "SDL_WINDOWPOS_ISCENTERED"       (unsigned int x)
 
 
-cpdef int SDL_GetNumDisplayModes(int display_index)
-
-cpdef SDL_DisplayMode SDL_GetCurrentDisplayMode(int display_index)
-cpdef SDL_DisplayMode SDL_GetDesktopDisplayMode(int display_index)
 
 cpdef enum:
     SDL_WINDOW_FULLSCREEN       = 0x00000001
@@ -55,10 +53,29 @@ cpdef enum:
     SDL_WINDOW_METAL            = 0x20000000
     SDL_WINDOW_INPUT_GRABBED    = SDL_WINDOW_MOUSE_GRABBED
 
+    SDL_WINDOWPOS_UNDEFINED_MASK = 0x1FFF0000
+    SDL_WINDOWPOS_UNDEFINED      = 0x1FFF0000
+    SDL_WINDOWPOS_CENTERED_MASK  = 0x2FFF0000
+    SDL_WINDOWPOS_CENTERED       = 0x2FFF0000
+
 # Объявление Python-класса (augmenting .pxd): поле _ptr объявлено здесь,
 # чтобы другие .pyx могли видеть его через cimport.
 cdef class SDL_Window:
     cdef c_SDL_Window* _ptr
 
+cpdef unsigned int SDL_WINDOWPOS_UNDEFINED_DISPLAY(unsigned int x)
+cpdef unsigned int SDL_WINDOWPOS_CENTERED_DISPLAY(unsigned int x)
+cpdef bint         SDL_WINDOWPOS_ISUNDEFINED(unsigned int x)
+cpdef bint         SDL_WINDOWPOS_ISCENTERED(unsigned int x)
+
 cpdef SDL_Window SDL_CreateWindow(title, int x, int y, int w, int h, uint32_t flags = *)
 cpdef void SDL_DestroyWindow(SDL_Window window)
+
+cdef class SDL_DisplayMode:
+    cdef c_SDL_DisplayMode _mode
+
+
+cpdef int SDL_GetNumDisplayModes(int display_index)
+
+cpdef SDL_DisplayMode SDL_GetCurrentDisplayMode(int display_index)
+cpdef SDL_DisplayMode SDL_GetDesktopDisplayMode(int display_index)

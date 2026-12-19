@@ -122,8 +122,8 @@ cpdef str SDL_GetCurrentVideoDriver():
 cpdef int SDL_GetNumVideoDisplays():
     return c_SDL_GetNumVideoDisplays()
 
-cpdef str SDL_GetDisplayName():
-    cdef const char* name = c_SDL_GetDisplayName()
+cpdef str SDL_GetDisplayName(int displayIndex):
+    cdef const char* name = c_SDL_GetDisplayName(displayIndex)
     if name == NULL:
         return ""
     return name.decode('utf-8', 'replace')

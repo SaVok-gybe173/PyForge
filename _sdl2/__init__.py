@@ -15,3 +15,4 @@ from .sdl import (
     SDL_WasInit,
     SDL_Quit,
 )
+

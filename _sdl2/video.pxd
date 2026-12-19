@@ -22,16 +22,16 @@ cdef extern from "SDL_video.h":
 
     const char* c_SDL_GetCurrentVideoDriver "SDL_GetCurrentVideoDriver"()
 
-    int c_SDL_GetNumVideoDisplays "SDL_GetNumVideoDisplays"()
-    const char* c_SDL_GetDisplayName "SDL_GetDisplayName"()
 
     c_SDL_Window* c_SDL_CreateWindow "SDL_CreateWindow"(const char *title, int x, int y, int w, int h, uint32_t flags)
     void          c_SDL_DestroyWindow "SDL_DestroyWindow" (c_SDL_Window *window)
 
 
-    int c_SDL_GetNumDisplayModes "SDL_GetNumDisplayModes" (int displayIndex)
-    int c_SDL_GetCurrentDisplayMode "SDL_GetCurrentDisplayMode" (int displayIndex, c_SDL_DisplayMode *mode)
-    int c_SDL_GetDesktopDisplayMode "GetDesktopDisplayMode" (int displayIndex, c_SDL_DisplayMode *mode)
+    int         c_SDL_GetNumDisplayModes      "SDL_GetNumDisplayModes"    (int displayIndex)
+    int         c_SDL_GetCurrentDisplayMode   "SDL_GetCurrentDisplayMode" (int displayIndex, c_SDL_DisplayMode *mode)
+    int         c_SDL_GetDesktopDisplayMode   "SDL_GetDesktopDisplayMode" (int displayIndex, c_SDL_DisplayMode *mode)
+    const char* c_SDL_GetDisplayName          "SDL_GetDisplayName"        (int displayIndex)
+    int         c_SDL_GetNumVideoDisplays     "SDL_GetNumVideoDisplays"   ()
 
     unsigned int c_SDL_WINDOWPOS_UNDEFINED_DISPLAY "SDL_WINDOWPOS_UNDEFINED_DISPLAY"(unsigned int x)
     unsigned int c_SDL_WINDOWPOS_CENTERED_DISPLAY  "SDL_WINDOWPOS_CENTERED_DISPLAY" (unsigned int x)
@@ -190,7 +190,7 @@ cpdef void SDL_VideoQuit()
 cpdef str SDL_GetCurrentVideoDriver()
 
 cpdef int SDL_GetNumVideoDisplays()
-cpdef str SDL_GetDisplayName()
+cpdef str SDL_GetDisplayName(int displayIndex)
 
 cpdef SDL_Window SDL_CreateWindow(title, int x, int y, int w, int h, uint32_t flags = *)
 cpdef void SDL_DestroyWindow(SDL_Window window)

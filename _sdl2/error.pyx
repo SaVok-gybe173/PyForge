@@ -15,3 +15,6 @@ cpdef str SDL_GetErrorMsg(int maxlen = 1024):
 
 cpdef void SDL_ClearError():
     c_SDL_ClearError()
+
+cpdef int  SDL_Error(int code):
+    return c_SDL_Error(code)

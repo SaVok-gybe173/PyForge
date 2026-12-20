@@ -308,7 +308,7 @@ cpdef uint32_t SDL_GetWindowFlags(SDL_Window window):
 
 
 cpdef void SDL_SetWindowTitle(SDL_Window window, str title):
-    c_SDL_SetWindowTitle(window._ptr, <const char*>title.encode('utf-8'))
+    c_SDL_SetWindowTitle(window._ptr, title.encode('utf-8'))
 
 
 cpdef str SDL_GetWindowTitle(SDL_Window window):

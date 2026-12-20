@@ -203,6 +203,7 @@ SDL_GL_CONTEXT_RELEASE_BEHAVIOR_FLUSH: Final[int]
 SDL_GL_CONTEXT_RESET_NO_NOTIFICATION: Final[int]
 SDL_GL_CONTEXT_RESET_LOSE_CONTEXT: Final[int]
 
+# Возможные возвращаемые значения для обратного вызова SDL_HitTest. 
 # SDL_HitTestResult
 SDL_HITTEST_NORMAL: Final[int]
 SDL_HITTEST_DRAGGABLE: Final[int]

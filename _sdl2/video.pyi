@@ -1,20 +1,22 @@
 # вся документация взята с https://github.com/libsdl-org/SDL/blob/SDL2/include/SDL_video.h
 
 from typing import Final, Callable
-
-# 
-# Структура, определяющая режим отображения
-# 
-# sa SDL_GetNumDisplayModes
-# sa SDL_GetDisplayMode
-# sa SDL_GetDesktopDisplayMode
-# sa SDL_GetCurrentDisplayMode
-# sa SDL_GetClosestDisplayMode
-# sa SDL_SetWindowDisplayMode
-# sa SDL_GetWindowDisplayMode
-# 
+from .rect import SDL_Rect, SDL_Point
+from ..pfmath.rect import RectLike
 
 class SDL_DisplayMode:
+    """
+    Структура, определяющая режим отображения
+    #                                        
+                                             
+    - SDL_GetNumDisplayModes                 
+    - SDL_GetDisplayMode                     
+    - SDL_GetDesktopDisplayMode              
+    - SDL_GetCurrentDisplayMode              
+    - SDL_GetClosestDisplayMode              
+    - SDL_SetWindowDisplayMode               
+    - SDL_GetWindowDisplayMode               
+    """
     format: int                 # формат пикселей
     w: int                      # ширина в экранных координатах
     h: int                      # высота в экранных координатах
@@ -24,45 +26,45 @@ class SDL_Window:
     def __init__(self, title: str | bytes, x: int, y: int, w: int, h: int, flags: int = 0): ...
 
 
-SDL_WINDOW_FULLSCREEN: Final[0x00000001]        # полноэкранное окно
-SDL_WINDOW_OPENGL: Final[0x00000002]            # окно, совместимое с контекстом OpenGL
-SDL_WINDOW_SHOWN: Final[0x00000004]             # окно видимо
-SDL_WINDOW_HIDDEN: Final[0x00000008]            # окно невидимо
-SDL_WINDOW_BORDERLESS: Final[0x00000010]        # окно без рамок (декораций)
-SDL_WINDOW_RESIZABLE: Final[0x00000020]         # окно с возможностью изменения размера
-SDL_WINDOW_MINIMIZED: Final[0x00000040]         # окно свернуто
-SDL_WINDOW_MAXIMIZED: Final[0x00000080]         # окно развернуто
-SDL_WINDOW_MOUSE_GRABBED: Final[0x00000100]     # окно захватило ввод с мыши
-SDL_WINDOW_INPUT_FOCUS: Final[0x00000200]       # окно имеет фокус ввода
-SDL_WINDOW_MOUSE_FOCUS: Final[0x00000400]       # окно имеет фокус мыши
-SDL_WINDOW_FULLSCREEN_DESKTOP: Final[int]       #
-SDL_WINDOW_FOREIGN: Final[0x00000800]           # окно создано не средствами SDL
-SDL_WINDOW_ALLOW_HIGHDPI: Final[0x00002000]     # окно должно быть создано в режиме высокого разрешения (High-DPI), если это поддерживается.
-                                                #   В macOS для того, чтобы это возымело какой-либо эффект, в файле Info.plist приложения параметр NSHighResolutionCapable должен быть установлен в значение true.
-SDL_WINDOW_MOUSE_CAPTURE: Final[0x00004000]     # окно захватило мышь (не путать с MOUSE_GRABBED)
-SDL_WINDOW_ALWAYS_ON_TOP: Final[0x00008000]     # окно всегда должно находиться поверх остальных
-SDL_WINDOW_SKIP_TASKBAR: Final[0x00010000]      # окно не должно отображаться на панели задач
-SDL_WINDOW_UTILITY: Final[0x00020000]           # окно должно рассматриваться как вспомогательное (utility) окно
-SDL_WINDOW_TOOLTIP: Final[0x00040000]           # окно должно рассматриваться как всплывающая подсказка (tooltip)
-SDL_WINDOW_POPUP_MENU: Final[0x00080000]        # окно должно рассматриваться как всплывающее меню (popup menu)
-SDL_WINDOW_KEYBOARD_GRABBED:Final[0x00100000]   # окно захватило ввод с клавиатуры
-SDL_WINDOW_VULKAN: Final[0x10000000]            # окно, совместимое с поверхностью Vulkan
-SDL_WINDOW_METAL: Final[0x20000000]             # окно, совместимое с представлением Metal
+SDL_WINDOW_FULLSCREEN: Final[int] = 0x00000001          # полноэкранное окно
+SDL_WINDOW_OPENGL: Final[int] = 0x00000002              # окно, совместимое с контекстом OpenGL
+SDL_WINDOW_SHOWN: Final[int] = 0x00000004               # окно видимо
+SDL_WINDOW_HIDDEN: Final[int] = 0x00000008              # окно невидимо
+SDL_WINDOW_BORDERLESS: Final[int] = 0x00000010          # окно без рамок (декораций)
+SDL_WINDOW_RESIZABLE: Final[int] = 0x00000020           # окно с возможностью изменения размера
+SDL_WINDOW_MINIMIZED: Final[int] = 0x00000040           # окно свернуто
+SDL_WINDOW_MAXIMIZED: Final[int] = 0x00000080           # окно развернуто
+SDL_WINDOW_MOUSE_GRABBED: Final[int] = 0x00000100       # окно захватило ввод с мыши
+SDL_WINDOW_INPUT_FOCUS: Final[int] = 0x00000200         # окно имеет фокус ввода
+SDL_WINDOW_MOUSE_FOCUS: Final[int] = 0x00000400         # окно имеет фокус мыши
+SDL_WINDOW_FULLSCREEN_DESKTOP: Final[int] = SDL_WINDOW_FULLSCREEN | 0x00001000       #
+SDL_WINDOW_FOREIGN: Final[int] = 0x000008000            # окно создано не средствами SDL
+SDL_WINDOW_ALLOW_HIGHDPI: Final[int] = 0x00002000       # окно должно быть создано в режиме высокого разрешения (High-DPI), если это поддерживается.
+                                                        #   В macOS для того, чтобы это возымело какой-либо эффект, в файле Info.plist приложения параметр NSHighResolutionCapable должен быть установлен в значение true.
+SDL_WINDOW_MOUSE_CAPTURE: Final[int] = 0x00004000       # окно захватило мышь (не путать с MOUSE_GRABBED)
+SDL_WINDOW_ALWAYS_ON_TOP: Final[int] = 0x00008000       # окно всегда должно находиться поверх остальных
+SDL_WINDOW_SKIP_TASKBAR: Final[int] = 0x00010000        # окно не должно отображаться на панели задач
+SDL_WINDOW_UTILITY: Final[int] = 0x00020000             # окно должно рассматриваться как вспомогательное (utility) окно
+SDL_WINDOW_TOOLTIP: Final[int] = 0x00040000             # окно должно рассматриваться как всплывающая подсказка (tooltip)
+SDL_WINDOW_POPUP_MENU: Final[int] = 0x00080000          # окно должно рассматриваться как всплывающее меню (popup menu)
+SDL_WINDOW_KEYBOARD_GRABBED:Final[int] = 0x00100000     # окно захватило ввод с клавиатуры
+SDL_WINDOW_VULKAN: Final[int] = 0x10000000              # окно, совместимое с поверхностью Vulkan
+SDL_WINDOW_METAL: Final[int] = 0x20000000               # окно, совместимое с представлением Metal
 
 
 # Используется, чтобы показать, что вам неважно, в каком положении находится окно.
 
-SDL_WINDOWPOS_UNDEFINED_MASK:       Final[0x1FFF0000]
+SDL_WINDOWPOS_UNDEFINED_MASK:       Final[int] = 0x1FFF0000
 SDL_WINDOWPOS_UNDEFINED_DISPLAY:    Callable[[int], int]
-SDL_WINDOWPOS_UNDEFINED:            Final[int]
+SDL_WINDOWPOS_UNDEFINED:            Final[int] = 0x1FFF0000
 SDL_WINDOWPOS_ISUNDEFINED:          Callable[[int], bool]
 
 
 # Используется для указания того, что окно должно быть расположено по центру.
 
-SDL_WINDOWPOS_CENTERED_MASK:        Final[0x2FFF0000]
+SDL_WINDOWPOS_CENTERED_MASK:        Final[int] = 0x2FFF0000
 SDL_WINDOWPOS_CENTERED_DISPLAY:     Callable[[int], int]
-SDL_WINDOWPOS_CENTERED:             Final[int]
+SDL_WINDOWPOS_CENTERED:             Final[int] = 0x2FFF0000
 SDL_WINDOWPOS_ISCENTERED:           Callable[[int], bool]
 
 
@@ -117,7 +119,7 @@ class SDL_GLContext:
     """
     Непрозрачный дескриптор контекста OpenGL. 
 
-    as SDL_GL_CreateContext
+    - SDL_GL_CreateContext
     """
 
 # Атрибуты конфигурации OpenGL. 
@@ -183,34 +185,36 @@ SDL_GL_CONTEXT_NO_ERROR: Final[int]
 SDL_GL_FLOATBUFFERS: Final[int]        
 
 # SDL_GLprofile
-SDL_GL_CONTEXT_PROFILE_CORE: Final[0x0001]
-SDL_GL_CONTEXT_PROFILE_COMPATIBILITY: Final[0x0002]
-SDL_GL_CONTEXT_PROFILE_ES: Final[0x0004]        # GLX_CONTEXT_ES2_PROFILE_BIT_EXT
+SDL_GL_CONTEXT_PROFILE_CORE: Final[int]
+SDL_GL_CONTEXT_PROFILE_COMPATIBILITY: Final[int]
+SDL_GL_CONTEXT_PROFILE_ES: Final[int]        # GLX_CONTEXT_ES2_PROFILE_BIT_EXT
 
 # SDL_GLcontextFlag
-SDL_GL_CONTEXT_DEBUG_FLAG: Final[0x0001]
-SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG: Final[0x0002]
-SDL_GL_CONTEXT_ROBUST_ACCESS_FLAG: Final[0x0004]
-SDL_GL_CONTEXT_RESET_ISOLATION_FLAG: Final[0x0008]
+SDL_GL_CONTEXT_DEBUG_FLAG: Final[int]
+SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG: Final[int]
+SDL_GL_CONTEXT_ROBUST_ACCESS_FLAG: Final[int]
+SDL_GL_CONTEXT_RESET_ISOLATION_FLAG: Final[int]
 
 # SDL_GLcontextReleaseFlag
-SDL_GL_CONTEXT_RELEASE_BEHAVIOR_NONE: Final[0x0000]
-SDL_GL_CONTEXT_RELEASE_BEHAVIOR_FLUSH: Final[0x0001]
+SDL_GL_CONTEXT_RELEASE_BEHAVIOR_NONE: Final[int]
+SDL_GL_CONTEXT_RELEASE_BEHAVIOR_FLUSH: Final[int]
 
 # SDL_GLContextResetNotification
-SDL_GL_CONTEXT_RESET_NO_NOTIFICATION: Final[0x0000]
-SDL_GL_CONTEXT_RESET_LOSE_CONTEXT: Final[0x0001]
+SDL_GL_CONTEXT_RESET_NO_NOTIFICATION: Final[int]
+SDL_GL_CONTEXT_RESET_LOSE_CONTEXT: Final[int]
 
 def SDL_GetNumVideoDrivers() -> int:
     """
     Получает количество видеодрайверов, включенных в сборку SDL. 
 
-    returns Возвращает число >= 1 в случае успеха или отрицательный код ошибки в случае неудачи; 
+    Returns:
+        Возвращает число >= 1 в случае успеха или отрицательный код ошибки в случае неудачи; 
             для получения дополнительной информации вызовите SDL_GetError(). 
 
-    since Эта функция доступна начиная с версии SDL 2.0.0. 
+    Since:
+        Эта функция доступна начиная с версии SDL 2.0.0. 
 
-    sa SDL_GetVideoDriver
+    - SDL_GetVideoDriver
     """
 
 def SDL_GetNumVideoDrivers(index: int) -> str:
@@ -221,12 +225,16 @@ def SDL_GetNumVideoDrivers(index: int) -> str:
     Видеодрайверы представлены в том порядке, в котором они обычно 
     проверено при инициализации. 
 
-    param index индекс видеодрайвера. 
-    возвращает имя видеодрайвера с заданным **индексом**. 
+    Args:
+        index: индекс видеодрайвера. 
 
-    since Эта функция доступна начиная с SDL 2.0.0. 
+    Returns:
+        имя видеодрайвера с заданным **индексом**. 
 
-    sa SDL_GetNumVideoDrivers
+    Since:
+        Эта функция доступна начиная с SDL 2.0.0. 
+
+    - SDL_GetNumVideoDrivers
     """
 
 def SDL_VideoInit(driver_name: str | bytes | None = None) -> int:
@@ -247,17 +255,21 @@ def SDL_VideoInit(driver_name: str | bytes | None = None) -> int:
     Для поиска конкретного видеодрайвера (`driver_name`) можно воспользоваться
     функциями SDL_GetNumVideoDrivers() и SDL_GetVideoDriver(). 
 
-    param driver_name имя видеодрайвера для инициализации; если передать NULL,
-                       будет использован драйвер по умолчанию. 
-    eturns 0 в случае успеха или отрицательный код ошибки в случае неудачи; 
-             дополнительную информацию можно получить с помощью SDL_GetError(). 
+    Args:
+        driver_name: имя видеодрайвера для инициализации; 
+            если передать None, будет использован драйвер по умолчанию.
+    
+    Returns:
+        В случае успеха или отрицательный код ошибки в случае неудачи. 
+            дополнительную информацию можно получить с помощью SDL_GetError(). 
 
-    since Эта функция доступна начиная с версии SDL 2.0.0. 
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
 
-    sa SDL_GetNumVideoDrivers
-    sa SDL_GetVideoDriver
-    sa SDL_InitSubSystem
-    sa SDL_VideoQuit
+    - SDL_GetNumVideoDrivers
+    - SDL_GetVideoDriver
+    - SDL_InitSubSystem
+    - SDL_VideoQuit
     """
 
 def SDL_VideoQuit() -> None:
@@ -266,45 +278,1079 @@ def SDL_VideoQuit() -> None:
 
     Эта функция закрывает все окна и восстанавливает исходный видеорежим. 
 
-    since Эта функция доступна начиная с версии SDL 2.0.0. 
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
 
-    sa SDL_VideoInit
+    - SDL_VideoInit
     """
 
 def SDL_GetCurrentVideoDriver() -> str:
     """
     Получает имя текущего инициализированного видеодрайвера. 
 
-    returns имя текущего видеодрайвера или "", если ни один драйвер не был
+    Returns:
+        имя текущего видеодрайвера или "", если ни один драйвер не был
             инициализирован. 
 
-    since Эта функция доступна начиная с версии SDL 2.0.0. 
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
 
-    sa SDL_GetNumVideoDrivers
-    sa SDL_GetVideoDriver
+    - SDL_GetNumVideoDrivers
+    - SDL_GetVideoDriver
     """
 
 def GetNumVideoDisplays() -> int:
     """
     Получение количества доступных видеодисплеев. 
 
-    returns число >= 1 или отрицательный код ошибки в случае неудачи; для получения
+    Returns:
+        число >= 1 или отрицательный код ошибки в случае неудачи; для получения
             дополнительной информации вызовите SDL_GetError(). 
 
-    since Эта функция доступна начиная с версии SDL 2.0.0. 
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
 
-    sa SDL_GetDisplayBounds
+    - SDL_GetDisplayBounds
     """
 
-def SDL_GetDisplayName() -> str:
+def SDL_GetDisplayName(displayIndex: int) -> str:
     """
-    Получает имя дисплея в кодировке UTF-8.
+    Получает имя дисплея.
 
-    param displayIndex индекс дисплея, с которого следует запросить имя.
-    returns имя дисплея или NULL для недопустимого индекса дисплея или
-    ошибки; вызовите SDL_GetError() для получения дополнительной информации.
+    Args:
+        displayIndex: индекс дисплея, с которого следует запросить имя.
+
+    Returns:
+        имя дисплея или NULL для недопустимого индекса дисплея или ошибки; 
+            вызовите SDL_GetError() для получения дополнительной информации.
     
-    since Эта функция доступна начиная с SDL 2.0.0.
+    Since: 
+        Эта функция доступна начиная с SDL 2.0.0.
     
-    sa SDL_GetNumVideoDisplays
+    - SDL_GetNumVideoDisplays
     """
+
+def SDL_GetDisplayBounds(displayIndex: int) -> SDL_Rect:
+    """
+    Получает область рабочего стола, занимаемую дисплеем. 
+
+    Основной дисплей (с индексом `displayIndex`, равным 0) всегда расположен в координатах (0, 0). 
+
+    Args:
+        displayIndex: индекс дисплея, для которого запрашиваются данные.
+    
+    Returns:
+        структура SDL_Rect, в которую будут записаны границы дисплея. 
+    
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_GetNumVideoDisplays
+    """
+
+def SDL_GetDisplayUsableBounds(displayIndex: int) -> SDL_Rect:
+    """
+    Получите полезную область рабочего стола, представленную дисплеем. 
+
+    Основной дисплей (`displayIndex` ноль) всегда расположен в положении 0,0. 
+
+    Это та же область, что и в отчетах SDL_GetDisplayBounds(), но с частями. 
+    зарезервировано системой удалено. Например, в MacOS от Apple это 
+    вычитает область, занимаемую строкой меню и доком. 
+
+    Установка окна в полноэкранный режим обычно обходит эти неиспользуемые области, 
+    так что это хорошие рекомендации по максимальному пространству, доступному для 
+    не полноэкранное окно. 
+
+    Эта функция также возвращает -1, если параметр `displayIndex` находится за пределами 
+    диапазон. 
+
+    Args:
+        displayIndex: индекс отображения для запроса используемых границ. 
+    
+    Returns:
+        структура SDL_Rect, заполненная границами отображения. 
+
+    Since: 
+        Эта функция доступна начиная с SDL 2.0.5. 
+
+    - SDL_GetDisplayBounds 
+    - SDL_GetNumVideoDisplays
+    """
+
+def SDL_GetDisplayDPI(displayIndex: int) -> tuple[float, float, float]:
+    """
+    Получение количества точек/пикселей на дюйм (DPI) для дисплея. 
+
+    Можно получить значения DPI по диагонали, горизонтали и вертикали, передав
+    соответствующие указатели (если они не равны NULL). 
+
+    Если функция возвращает ошибку, это обычно означает, что информация о DPI
+    недоступна либо переданный `displayIndex` выходит за допустимый диапазон. 
+
+    **ПРЕДУПРЕЖДЕНИЕ**: Данная функция возвращает значения DPI, предоставляемые
+    аппаратным обеспечением, что не всегда надежно! Как правило, лучше использовать
+    `SDL_GetWindowSize()` для определения размера окна (который может быть выражен
+    в логических точках, а не в пикселях), а затем — `SDL_GL_GetDrawableSize()`,
+    `SDL_Vulkan_GetDrawableSize()`, `SDL_Metal_GetDrawableSize()` или
+    `SDL_GetRendererOutputSize()`. Сравнение этих двух значений позволит
+    вычислить фактический коэффициент масштабирования. В SDL3 мы пересмотрим подход
+    к управлению параметрами высокого разрешения (high-DPI), чтобы сделать его
+    более последовательным, надежным и понятным. 
+
+    Args:
+        displayIndex: индекс дисплея, для которого запрашивается информация о DPI.
+
+    Returns:
+        ddpi указатель, в который будет записано значение DPI по диагонали; 
+             может быть равен NULL. 
+        hdpi указатель, в который будет записано значение DPI по горизонтали; 
+             может быть равен NULL. 
+        vdpi указатель, в который будет записано значение DPI по вертикали; 
+                может быть равен NULL. 
+    
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.4. 
+
+    - SDL_GetNumVideoDisplays
+    """
+
+def SDL_GetDisplayOrientation(displayIndex: int) -> int:
+    """
+    Получение ориентации дисплея. 
+
+    Args:
+        displayIndex: индекс дисплея, для которого запрашивается информация. 
+
+    Returns:
+        Значение перечисления SDL_DisplayOrientation для данного дисплея или
+            `SDL_ORIENTATION_UNKNOWN`, если информация недоступна. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.9. 
+
+    - SDL_GetNumVideoDisplays
+    """
+
+def SDL_GetNumDisplayModes(displayIndex: int) -> int:
+    """
+    Получение количества доступных режимов отображения. 
+    
+    Параметр `displayIndex` должен находиться в диапазоне от 0 до
+    SDL_GetNumVideoDisplays() - 1.
+
+    Args:
+        displayIndex: индекс дисплея, для которого запрашиваются данные. 
+
+    Returns:
+        число >= 1 в случае успеха или отрицательный код ошибки в случае неудачи; 
+            для получения дополнительной информации вызовите SDL_GetError(). 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_GetDisplayMode
+    - SDL_GetNumVideoDisplays
+    """
+
+def SDL_GetDisplayMode(displayIndex: int, mode_index: int) -> SDL_DisplayMode:
+    """
+    Получение информации о конкретном режиме отображения. 
+
+    Режимы отображения отсортированы в следующем порядке приоритета:
+
+    - ширина — от наибольшей к наименьшей;
+    - высота — от наибольшей к наименьшей;
+    - количество бит на пиксель — от большего числа цветов к меньшему;
+    - формат упаковки пикселей — от наибольшего к наименьшему;
+    - частота обновления — от самой высокой к самой низкой.
+
+    Args:
+        displayIndex: индекс дисплея, для которого запрашивается информация. 
+        mode_index: индекс режима отображения, для которого запрашивается информация. 
+        
+    Returns:
+        указатель на структуру SDL_DisplayMode, которая будет заполнена данными о режиме с индексом `mode_index`. 
+    
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_GetNumDisplayModes
+    """
+
+def SDL_GetCurrentDisplayMode(displayIndex: int) -> SDL_DisplayMode:
+    """
+    Получение информации о текущем режиме отображения. 
+
+    Эта функция отличается от SDL_GetDesktopDisplayMode() в тех случаях, когда
+    приложение SDL работает в полноэкранном режиме с измененным разрешением. 
+    В такой ситуации данная функция вернет текущий режим отображения, а не
+    исходный (родной) режим дисплея. 
+
+    Args:
+        displayIndex: индекс дисплея, для которого запрашивается информация. 
+
+    Returns:
+        указатель на структуру SDL_DisplayMode, которая будет заполнена
+                данными о текущем режиме отображения. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_GetDesktopDisplayMode
+    - SDL_GetDisplayMode
+    - SDL_GetNumVideoDisplays
+    - SDL_SetWindowDisplayMode
+      """
+
+def SDL_GetDesktopDisplayMode(displayIndex: int) -> SDL_DisplayMode:
+    """
+    Получение информации о режиме отображения для указанного дисплея. 
+
+    Эта функция отличается от SDL_GetCurrentDisplayMode() в тех случаях, когда
+    приложение SDL работает в полноэкранном режиме с измененным разрешением. 
+    В такой ситуации данная функция вернет исходный (родной) режим отображения,
+    а не текущий. 
+
+    Args:
+       displayIndex: индекс дисплея, информацию о котором нужно получить. 
+
+    Returns:
+        указатель на структуру SDL_DisplayMode, которая будет заполнена
+                данными о текущем режиме отображения. 
+
+      Since: 
+          Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_GetCurrentDisplayMode
+    - SDL_GetDisplayMode
+    - SDL_SetWindowDisplayMode
+      """
+
+def SDL_GetClosestDisplayMode(displayIndex: int, mode: SDL_DisplayMode) -> SDL_DisplayMode | None:
+    """
+    Находит наиболее близкое соответствие запрошенному режиму отображения.  
+
+    Просматриваются доступные режимы отображения, и в поле `closest` заполняется значение,
+    наиболее близкое к запрошенному режиму, и возвращается результат. Формат режима и
+    частота обновления по умолчанию соответствуют режиму рабочего стола, если они установлены на 0. Режимы
+    сканируются с приоритетом размера, приоритетом формата,
+    и, наконец, проверяется частота обновления. Если все доступные режимы слишком   
+    малы, возвращается NULL.    
+
+    Args:
+       displayIndex: индекс дисплея для запроса. 
+       mode: структура SDL_DisplayMode, содержащая желаемый режим отображения.
+
+    Returns:
+        структура SDL_DisplayMode, заполненная наиболее близким
+            соответствием из доступных режимов отображения. 
+
+    Since: 
+        Эта функция доступна начиная с SDL 2.0.0.
+
+    
+    - SDL_GetDisplayMode 
+    - SDL_GetNumDisplayModes
+    """
+
+def SDL_GetClosestDisplayModePtr(displayIndex: int, mode: SDL_DisplayMode) -> int:
+    """Возвращает адрес (указатель) ближайшего режима отображения или 0."""
+
+def SDL_GetPointDisplayIndex(point: SDL_Point | tuple[int, int]) -> int:
+    """
+    Получение индекса дисплея, содержащего указанную точку
+
+    Args:
+       point: точка, для которой выполняется запрос.
+
+    Returns:
+        индекс дисплея, содержащего точку, или отрицательный код ошибки
+             в случае неудачи; для получения дополнительной информации вызовите SDL_GetError(). 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.24.0. 
+
+    - SDL_GetDisplayBounds
+    - SDL_GetNumVideoDisplays
+    """
+
+def SDL_GetRectDisplayIndex(rect_obj: SDL_Rect | RectLike) -> int:
+    """
+    Получение индекса дисплея, в пределах которого преимущественно располагается прямоугольник
+
+    Args:
+       rect: прямоугольник, для которого выполняется поиск.
+
+    Returns:
+        индекс дисплея, который полностью содержит данный прямоугольник (или дисплея, центр которого ближе всего к центру прямоугольника) — в случае успеха; 
+        либо отрицательный код ошибки — в случае неудачи. Для получения дополнительной информации вызовите SDL_GetError(). 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.24.0. 
+
+    - SDL_GetDisplayBounds
+    - SDL_GetNumVideoDisplays
+    """
+
+def SDL_GetWindowDisplayIndex(window: SDL_Window) -> int:
+    """
+    Получение индекса дисплея, связанного с окном. 
+
+    Args:
+       window: окно, для которого выполняется запрос. 
+
+    Returns: 
+            индекс дисплея, на котором находится центр окна (в случае успеха),
+                либо отрицательный код ошибки (в случае неудачи); для получения
+                дополнительной информации вызовите SDL_GetError(). 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_GetDisplayBounds
+    - SDL_GetNumVideoDisplays
+    """
+
+def SDL_SetWindowDisplayMode(window: SDL_Window, mode: SDL_DisplayMode) -> None:
+    """
+    Устанавливает режим отображения, который будет использоваться, когда окно находится в полноэкранном режиме. 
+
+    Это влияет только на режим отображения, применяемый в полноэкранном режиме. Чтобы
+    изменить размер окна, когда оно не находится в полноэкранном режиме, используйте
+    SDL_SetWindowSize(). 
+
+    Args:
+       window: окно, для которого задается режим. 
+       mode: структура SDL_DisplayMode, определяющая используемый режим; если передать
+                NULL, будут использованы текущие размеры окна, а также формат и частота обновления рабочего стола. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_GetWindowDisplayMode
+    - SDL_SetWindowFullscreen
+    """
+
+def SDL_GetWindowDisplayMode(window: SDL_Window) -> SDL_DisplayMode:
+    """
+    Получает режим отображения, который будет использоваться, когда окно находится в полноэкранном режиме. 
+
+    Args:
+       window: окно, для которого запрашивается информация. 
+
+    Returns: 
+        структура SDL_DisplayMode, которая будет заполнена данными о режиме отображения для полноэкранного режима.
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_SetWindowDisplayMode
+    - SDL_SetWindowFullscreen
+    """
+
+def SDL_GetWindowICCProfile(window: SDL_Window) -> bytes:
+    """
+    Получает необработанные данные ICC-профиля для экрана, на котором в данный момент находится окно. 
+
+    Возвращаемые данные должны быть освобождены с помощью SDL_free. 
+
+    Args:
+       window: окно, для которого запрашиваются данные. 
+
+    Returns:
+        необработанные данные ICC-профиля в случае успеха или `b''` в случае ошибки; 
+            для получения дополнительной информации вызовите SDL_GetError(). 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.18.
+    """
+
+def SDL_GetWindowPixelFormat(window: SDL_Window) -> int:
+    """
+    Получение формата пикселей, связанного с окном. 
+
+    Args:
+        window: окно, для которого выполняется запрос.
+
+    Returns:
+        формат пикселей окна в случае успеха или
+            SDL_PIXELFORMAT_UNKNOWN в случае неудачи; для получения
+            дополнительной информации вызовите SDL_GetError(). 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0.
+    """
+
+def SDL_CreateWindow(title: str | bytes, x: int, y: int, w: int, h: int, flags: int = 0) -> SDL_Window:
+    """
+    Создает окно с заданными положением, размерами и флагами. 
+
+    Параметр `flags` может представлять собой комбинацию (через побитовое ИЛИ) следующих значений:
+
+    - `SDL_WINDOW_FULLSCREEN`: полноэкранный режим.
+    - `SDL_WINDOW_FULLSCREEN_DESKTOP`: полноэкранный режим с разрешением рабочего стола.
+    - `SDL_WINDOW_OPENGL`: окно, совместимое с контекстом OpenGL.
+    - `SDL_WINDOW_VULKAN`: окно, совместимое с экземпляром Vulkan.
+    - `SDL_WINDOW_METAL`: окно, совместимое с экземпляром Metal.
+    - `SDL_WINDOW_HIDDEN`: окно изначально скрыто.
+    - `SDL_WINDOW_BORDERLESS`: окно без рамок (декораций).
+    - `SDL_WINDOW_RESIZABLE`: окно с возможностью изменения размера.
+    - `SDL_WINDOW_MINIMIZED`: окно свернуто.
+    - `SDL_WINDOW_MAXIMIZED`: окно развернуто.
+    - `SDL_WINDOW_INPUT_GRABBED`: окно захватывает фокус ввода.
+    - `SDL_WINDOW_ALLOW_HIGHDPI`: окно создается в режиме высокого разрешения (High-DPI),
+      если это поддерживается (начиная с SDL 2.0.1).
+
+    Флаг `SDL_WINDOW_SHOWN` игнорируется функцией `SDL_CreateWindow()`. Окно
+    отображается автоматически, если не установлен флаг `SDL_WINDOW_HIDDEN`. 
+    Состояние `SDL_WINDOW_SHOWN` можно проверить позже с помощью `SDL_GetWindowFlags()`. 
+
+    В операционной системе Apple macOS необходимо установить свойство
+    `NSHighResolutionCapable` в файле `Info.plist` в значение `YES`; в противном
+    случае вы не получите область рисования OpenGL с высоким разрешением (High-DPI). 
+
+    Если окно создано с флагом `SDL_WINDOW_ALLOW_HIGHDPI`, его размер в пикселях
+    может отличаться от размера в экранных координатах на платформах с поддержкой
+    высокого разрешения (например, iOS и macOS). Используйте `SDL_GetWindowSize()` для получения размера клиентской области окна в экранных координатах, а `SDL_GL_GetDrawableSize()` или `SDL_GetRendererOutputSize()` — для получения размера области отрисовки в пикселях. Обратите внимание: если установлен этот флаг, размер области отрисовки может измениться после создания окна; его следует запрашивать при возникновении значимых событий окна, например, при изменении его размера или перемещении между дисплеями. 
+
+    Если окно переведено в полноэкранный режим, параметры ширины `w` и высоты `h` учитываться не будут. Тем не менее, передача некорректных значений (например, слишком больших) может привести к ошибке. При создании окна его размер ограничен значением 16384 x 16384 для всех платформ. 
+
+    Если окно создается с флагом `SDL_WINDOW_OPENGL` или `SDL_WINDOW_VULKAN`, автоматически вызывается соответствующая функция загрузки библиотеки (`SDL_GL_LoadLibrary` или `SDL_Vulkan_LoadLibrary`), а при вызове `SDL_DestroyWindow()` — соответствующая функция выгрузки. 
+
+    Если указан флаг `SDL_WINDOW_VULKAN`, но в системе отсутствует работающий драйвер Vulkan, функция `SDL_CreateWindow()` завершится с ошибкой, поскольку не удастся выполнить `SDL_Vulkan_LoadLibrary()`. 
+
+    Если указан флаг `SDL_WINDOW_METAL`, а операционная система не поддерживает технологию Metal, функция `SDL_CreateWindow()` завершится с ошибкой. 
+
+    На устройствах, отличных от продукции Apple, SDL требует либо отсутствия статической привязки к загрузчику Vulkan, либо использования динамической библиотеки. В будущих версиях SDL это ограничение может быть снято. 
+    
+    Args:
+       title: заголовок окна в кодировке UTF-8. 
+       x: координата X окна; также можно использовать `SDL_WINDOWPOS_CENTERED` или `SDL_WINDOWPOS_UNDEFINED`. *   y положение окна по оси Y; можно использовать `SDL_WINDOWPOS_CENTERED` или
+             `SDL_WINDOWPOS_UNDEFINED`. 
+       w: ширина окна в экранных координатах. 
+       h: высота окна в экранных координатах. 
+       flags: 0 либо комбинация одного или нескольких флагов `SDL_WindowFlags`, объединенных побитовым ИЛИ. 
+
+    Returns:
+        созданный объект `SDL_Window` или `NULL` в случае ошибки; для получения
+            дополнительной информации вызовите `SDL_GetError()`. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_CreateWindowFrom
+    - SDL_DestroyWindow
+      """
+
+def SDL_CreateWindowFrom(data: int | bytes | None) -> SDL_Window:
+    """
+    Создает окно SDL на основе уже существующего нативного окна. 
+
+    В некоторых случаях (например, при использовании OpenGL) и на определенных платформах
+    (например, в Microsoft Windows) перед вызовом `SDL_CreateWindowFrom()` необходимо
+    задать параметр `SDL_HINT_VIDEO_WINDOW_SHARE_PIXEL_FORMAT`. 
+
+    Args:
+       data: указатель на данные, необходимые для создания окна (зависят от драйвера);
+            как правило, это ваше нативное окно, приведенное к типу `void*`.
+
+    Returns:
+        созданное окно или `NULL` в случае ошибки; для получения дополнительной
+             информации вызовите `SDL_GetError()`. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_CreateWindow
+    - SDL_DestroyWindow
+    """
+
+def SDL_DestroyWindow(window: SDL_Window) -> None:
+    """
+    Уничтожает окно.
+
+    Если `window` равен NULL, эта функция вернется сразу после установки
+    сообщения об ошибке SDL в значение "Недопустимое окно". См. SDL_GetError().
+
+    Args:
+        window: окно для уничтожения.
+
+    Since: 
+        Эта функция доступна начиная с SDL 2.0.0.
+
+    - SDL_CreateWindow
+    - SDL_CreateWindowFrom
+    """
+
+def SDL_GetWindowID(window: SDL_Window) -> int:
+    """
+    Получение числового идентификатора окна. 
+
+    Этот числовой идентификатор используется в структуре SDL_WindowEvent и необходим для
+    сопоставления таких событий с конкретными объектами SDL_Window. 
+
+    Args:
+       window: окно, для которого запрашивается идентификатор.
+
+    Returns:
+        идентификатор окна в случае успеха или 0 в случае ошибки; для получения
+             дополнительной информации вызовите SDL_GetError(). 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_GetWindowFromID
+    """
+
+def SDL_GetWindowFromID(id: int) -> SDL_Window | None:
+    """
+    Получение окна по сохраненному ID.
+
+    Числовой ID используется функцией SDL_WindowEvent и необходим для сопоставления
+    этих событий с конкретными объектами SDL_Window.
+
+    Args:
+       id: ID окна.
+
+    Returns:
+        окно, связанное с `id`, или NULL, если оно не существует;
+            для получения дополнительной информации вызовите SDL_GetError().
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0.
+
+    - SDL_GetWindowID
+    """
+
+def SDL_GetWindowFlags(window: SDL_Window) -> int:
+    """
+    Получение флагов окна. 
+
+    Args:
+       window: окно, для которого запрашиваются флаги. 
+
+    Returns:
+        маску флагов SDL_WindowFlags, относящихся к окну `window`. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_CreateWindow
+    - SDL_HideWindow
+    - SDL_MaximizeWindow
+    - SDL_MinimizeWindow
+    - SDL_SetWindowFullscreen
+    - SDL_SetWindowGrab
+    - SDL_ShowWindow
+    """
+
+def SDL_SetWindowTitle(window: SDL_Window, title: str) -> None:
+    """
+    Установить заголовок окна.
+
+    Ожидается, что эта строка будет в кодировке UTF-8.
+
+    Args:
+        window: окно для изменения.
+        title: желаемый заголовок окна в формате UTF-8.
+
+    Since: 
+        Эта функция доступна начиная с SDL 2.0.0.
+
+    - SDL_GetWindowTitle
+    """
+
+def SDL_GetWindowTitle(window: SDL_Window) -> str:
+    """
+    Получение заголовка окна. 
+
+    Args:
+        window: окно, для которого выполняется запрос.
+
+    Returns:
+        заголовок окна в формате UTF-8 или «» (пустую строку), если заголовок отсутствует. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_SetWindowTitle
+    """
+
+def SDL_SetWindowPosition(window: SDL_Window, x: int, y: int) -> None:
+    """
+    Устанавливает положение окна. 
+
+    Начало системы координат окна находится в левом верхнем углу дисплея. 
+
+    Args:
+        window: окно, положение которого нужно изменить. 
+        x: координата X окна в экранных координатах; также можно использовать
+            `SDL_WINDOWPOS_CENTERED` или `SDL_WINDOWPOS_UNDEFINED`. 
+        y: координата Y окна в экранных координатах; также можно использовать
+            `SDL_WINDOWPOS_CENTERED` или `SDL_WINDOWPOS_UNDEFINED`. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_GetWindowPosition
+    """
+
+def SDL_GetWindowPosition(window: SDL_Window) -> tuple[int, int]:
+    """
+    Получение позиции окна. 
+
+    Args:
+        window: окно, для которого запрашиваются данные. 
+        
+    Returns:
+        x указатель на переменную, в которую будет записана координата X окна
+            (в экранных координатах); может быть NULL. 
+        y указатель на переменную, в которую будет записана координата Y окна
+            (в экранных координатах); может быть NULL. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_SetWindowPosition
+      """
+
+def SDL_SetWindowSize(window: SDL_Window, w: int, h: int) -> None:
+    """
+    Устанавливает размер клиентской области окна. 
+
+    Размер окна в экранных координатах может отличаться от его размера в пикселях,
+    если окно было создано с флагом `SDL_WINDOW_ALLOW_HIGHDPI` на платформе
+    с поддержкой высокого разрешения (например, iOS или macOS). Используйте
+    SDL_GL_GetDrawableSize() или SDL_GetRendererOutputSize(), чтобы получить
+    фактический размер клиентской области в пикселях. 
+
+    Размер полноэкранных окон автоматически подстраивается под параметры
+    режима отображения (display mode); для его изменения следует использовать
+    функцию SDL_SetWindowDisplayMode(). 
+
+    Args:
+       window: окно, размер которого нужно изменить. 
+       w: ширина окна в экранных координатах (в пикселях); должна быть > 0.
+       h: высота окна в экранных координатах (в пикселях); должна быть > 0.
+
+    Threadsafety:
+        Эту функцию следует вызывать только из главного потока. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_GetWindowSize
+    - SDL_SetWindowDisplayMode
+    """
+
+def SDL_GetWindowSize(window: SDL_Window) -> tuple[int, int]:
+    """
+    Получение размера клиентской области окна. 
+
+    Размер окна в экранных координатах может отличаться от размера в пикселях,
+    если окно было создано с флагом `SDL_WINDOW_ALLOW_HIGHDPI` на платформе
+    с поддержкой высокого разрешения (например, iOS или macOS). Для получения
+    фактического размера клиентской области в пикселях используйте
+    `SDL_GL_GetDrawableSize()`, `SDL_Vulkan_GetDrawableSize()` или
+    `SDL_GetRendererOutputSize()`. 
+
+    Args:
+        window: окно, для которого запрашиваются ширина и высота. 
+
+    Returns:
+        w указатель, в который будет записана ширина окна в экранных
+            координатах. 
+        h указатель, в который будет записана высота окна в экранных
+            координатах. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_GL_GetDrawableSize
+    - SDL_Vulkan_GetDrawableSize
+    - SDL_SetWindowSize
+    """
+
+def SDL_GetWindowBordersSize(window: SDL_Window) -> tuple[int, int, int, int]:
+    """
+    Получение размеров границ (декораций) окна вокруг клиентской области. 
+    
+    Примечание: Функция может завершиться неудачей в тех случаях, когда оконная
+    система еще не успела добавить к окну декорации (например, сразу после вызова
+    SDL_CreateWindow). Рекомендуется подождать, пока окно не будет отображено и
+    обработано композитором — это даст оконной системе время добавить декорации
+    и предоставить SDL информацию о размерах границ. 
+
+    Args:
+        window: окно, для которого запрашиваются размеры границ (декораций).
+
+    Returns:
+        top указатель на переменную для сохранения размера верхней границы;
+        left указатель на переменную для сохранения размера левой границы;
+        bottom указатель на переменную для сохранения размера нижней границы;
+        right указатель на переменную для сохранения размера правой границы;
+
+    Since: 
+        Функция доступна начиная с версии SDL 2.0.5. 
+
+    - SDL_GetWindowSize
+    """
+
+def SDL_GetWindowSizeInPixels(window: SDL_Window) -> tuple[int, int]:
+    """
+    Получение размера окна в пикселях. 
+
+    Этот показатель может отличаться от значения, возвращаемого функцией SDL_GetWindowSize(),
+    если отрисовка выполняется в области с высоким разрешением (high-DPI). Это происходит,
+    например, когда окно создано с флагом `SDL_WINDOW_ALLOW_HIGHDPI` на платформе,
+    поддерживающей высокий DPI (Apple называет это «Retina»), при условии, что данная
+    возможность не была отключена с помощью параметра `SDL_HINT_VIDEO_HIGHDPI_DISABLED`. 
+
+    Args:
+        window: окно, для которого требуется получить размер области отрисовки. 
+
+    Returns:
+        w указатель на переменную для сохранения ширины в пикселях;
+        h указатель на переменную для сохранения высоты в пикселях;
+
+    Since: 
+        Функция доступна начиная с версии SDL 2.26.0. 
+
+    - SDL_CreateWindow
+    - SDL_GetWindowSize
+    """
+
+def SDL_SetWindowMinimumSize(window: SDL_Window, min_w: int, min_h: int) -> None:
+    """
+    Устанавливает минимальный размер клиентской области окна. 
+
+    Args:
+        window: окно, для которого задаются параметры. 
+        min_w: минимальная ширина окна в пикселях. 
+        min_h: минимальная высота окна в пикселях. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_GetWindowMinimumSize
+    - SDL_SetWindowMaximumSize
+    """
+
+def SDL_GetWindowMinimumSize(window: SDL_Window) -> tuple[int, int]:
+    """
+    Получение минимального размера клиентской области окна. 
+
+    Args:
+        window: окно, для которого выполняется запрос. 
+
+    Returns:
+        w указатель, в который будет записана минимальная ширина окна;
+        h указатель, в который будет записана минимальная высота окна;
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_GetWindowMaximumSize
+    - SDL_SetWindowMinimumSize
+    """
+
+def SDL_SetWindowMaximumSize(window: SDL_Window, max_w: int, max_h: int) -> None:
+    """
+    * Устанавливает максимальный размер клиентской области окна. 
+
+    Args:
+        window: окно, для которого нужно изменить размер. 
+        max_w: максимальная ширина окна в пикселях. 
+        max_h: максимальная высота окна в пикселях. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_GetWindowMaximumSize
+    - SDL_SetWindowMinimumSize
+    """
+
+def SDL_GetWindowMaximumSize(window: SDL_Window) -> tuple[int, int]:
+    """
+    Получение максимального размера клиентской области окна. 
+
+    Args:
+        window: окно, для которого выполняется запрос.
+
+    Returns:
+        w указатель, в который будет записана максимальная ширина окна;
+        h указатель, в который будет записана максимальная высота окна;
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_GetWindowMinimumSize
+    - SDL_SetWindowMaximumSize
+    """
+
+def SDL_SetWindowBordered(window: SDL_Window, bordered: bool) -> None:
+    """
+    Установка состояния рамки окна. 
+
+    Эта функция добавляет или удаляет флаг `SDL_WINDOW_BORDERLESS` у окна, а также добавляет или убирает рамку у самого окна. Если текущее состояние рамки окна уже соответствует запрашиваемому, функция не выполняет никаких действий. 
+
+    Изменить состояние рамки для полноэкранного окна невозможно. 
+
+    Args:
+        window: окно, для которого нужно изменить состояние рамки. 
+        bordered: `FALSE` — чтобы убрать рамку, `TRUE` — чтобы добавить её. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_GetWindowFlags
+    """
+
+def SDL_SetWindowResizable(window: SDL_Window, resizable: bool) -> None:
+    """
+    Установка возможности изменения размера окна пользователем. 
+
+    Эта функция добавляет или удаляет флаг `SDL_WINDOW_RESIZABLE` у окна,
+    разрешая или запрещая пользователю изменять его размер. Если текущее
+    состояние окна уже соответствует запрашиваемому, функция ничего не делает. 
+
+    Изменить возможность изменения размера для полноэкранного окна нельзя. 
+
+    Args:
+        window: окно, для которого нужно изменить настройку возможности изменения размера. 
+        resizable: `TRUE`, чтобы разрешить изменение размера, `FALSE` — чтобы запретить. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.5. 
+
+    - SDL_GetWindowFlags
+    """
+
+def SDL_SetWindowAlwaysOnTop(window: SDL_Window, on_top: bool) -> None:
+    """
+    Установка окна в режим «всегда поверх остальных». 
+
+    Это действие добавляет или удаляет флаг `SDL_WINDOW_ALWAYS_ON_TOP` для указанного окна. 
+    В результате окно перемещается на передний план и остается поверх всех остальных окон. 
+
+    Args:
+       window: Окно, для которого изменяется состояние «всегда поверх остальных». 
+       on_top: Значение `TRUE` устанавливает окно в режим «всегда поверх остальных»,
+                  а `FALSE` — отключает этот режим. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.16. 
+
+    - SDL_GetWindowFlags
+    """
+
+def SDL_ShowWindow(window: SDL_Window) -> None:
+    """
+    Показать окно. 
+
+    Args:
+        window: окно, которое нужно показать. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_HideWindow
+    - SDL_RaiseWindow
+    """
+
+def SDL_HideWindow(window: SDL_Window) -> None:
+    """
+    Скрыть окно.
+    
+    Args:
+        window: окно, которое нужно скрыть. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_ShowWindow
+    """
+
+def vSDL_RaiseWindow(window: SDL_Window) -> None:
+    """
+    Поместить окно поверх других окон и установить в нём фокус ввода. 
+
+    Args:
+        window: окно, которое нужно поместить поверх остальных. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0.
+    """
+
+def SDL_MaximizeWindow(window: SDL_Window) -> None:
+    """
+    Сделать окно максимально возможного размера.
+
+    Args:
+        window: окно, которое нужно развернуть. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_MinimizeWindow
+    - SDL_RestoreWindow
+    """
+
+def SDL_MinimizeWindow(window: SDL_Window) -> None:
+    """
+    Свернуть окно в значок.
+
+    Args:
+        window: окно, которое нужно свернуть. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_MaximizeWindow
+    - SDL_RestoreWindow
+    """
+
+def SDL_RestoreWindow(window: SDL_Window) -> None:
+    """
+    Восстанавливает размер и положение свернутого или развернутого окна.
+
+    Args:
+        window: окно, которое нужно восстановить. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_MaximizeWindow
+    - SDL_MinimizeWindow
+    """
+
+def SDL_SetWindowFullscreen(window: SDL_Window, flags: int) -> int:
+    """
+    Устанавливает полноэкранный режим для окна. 
+
+    Параметр `flags` может принимать значения: `SDL_WINDOW_FULLSCREEN` — для «настоящего» полноэкранного режима (с изменением видеорежима); 
+    `SDL_WINDOW_FULLSCREEN_DESKTOP` — для «псевдо»-полноэкранного режима (окно занимает весь рабочий стол); или 0 — для оконного режима. 
+
+    Обратите внимание: при использовании некоторых механизмов отрисовки (рендереров) этот вызов может спровоцировать событие `SDL_RENDER_TARGETS_RESET`. 
+    Ваше приложение должно быть готово к обработке этого события — в частности, к повторной загрузке текстур! 
+
+    Args:
+        window: окно, для которого нужно изменить режим. 
+        flags: `SDL_WINDOW_FULLSCREEN`, `SDL_WINDOW_FULLSCREEN_DESKTOP` или 0.
+
+    Returns:
+        0 в случае успеха или отрицательный код ошибки в случае неудачи; для получения дополнительной информации вызовите `SDL_GetError()`. 
+
+    Since: 
+        Эта функция доступна начиная с версии SDL 2.0.0. 
+
+    - SDL_GetWindowDisplayMode
+    - SDL_SetWindowDisplayMode
+"""
+
+def SDL_SetWindowGrab(window: SDL_Window, grabbed: bool) -> None:
+    """Устанавливает захват ввода окном."""
+
+def SDL_SetWindowKeyboardGrab(window: SDL_Window, grabbed: bool) -> None:
+    """Устанавливает захват клавиатуры окном."""
+
+def SDL_SetWindowMouseGrab(window: SDL_Window, grabbed: bool) -> None:
+    """Устанавливает захват мыши окном."""
+
+def SDL_GetWindowGrab(window: SDL_Window) -> bool:
+    """Проверяет, захвачено ли окно."""
+
+def SDL_GetWindowKeyboardGrab(window: SDL_Window) -> bool:
+    """Проверяет, захвачена ли клавиатура окном."""
+
+def SDL_GetWindowMouseGrab(window: SDL_Window) -> bool:
+    """Проверяет, захвачена ли мышь окном."""
+
+def SDL_GetGrabbedWindow() -> SDL_Window | None:
+    """Возвращает окно, которое в данный момент захватило ввод, или None."""
+
+def SDL_SetWindowMouseRect(window: SDL_Window, rect_obj: SDL_Rect | RectLike) -> int:
+    """Устанавливает прямоугольник для захвата мыши."""
+
+def SDL_GetWindowMouseRect(window: SDL_Window) -> SDL_Rect | None:
+    """Возвращает прямоугольник захвата мыши."""
+
+def SDL_SetWindowBrightness(window: SDL_Window, brightness: float) -> int:
+    """Устанавливает яркость окна."""
+
+def SDL_GetWindowBrightness(window: SDL_Window) -> float:
+    """Возвращает яркость окна."""
+
+def SDL_SetWindowOpacity(window: SDL_Window, opacity: float) -> int:
+    """Устанавливает непрозрачность окна."""
+
+def SDL_GetWindowOpacity(window: SDL_Window) -> float:
+    """Возвращает непрозрачность окна."""
+
+def SDL_SetWindowModalFor(modal_window: SDL_Window, parent_window: SDL_Window) -> int:
+    """Делает окно модальным относительно родительского."""
+
+def SDL_SetWindowInputFocus(window: SDL_Window) -> int:
+    """Устанавливает фокус ввода на окно."""
+
+def SDL_FlashWindow(window: SDL_Window, operation: int) -> int:
+    """Мигает окном (например, для привлечения внимания)."""
+
+def SDL_IsScreenSaverEnabled() -> bool:
+    """Проверяет, включён ли скринсейвер."""
+
+def SDL_EnableScreenSaver() -> None:
+    """Включает скринсейвер."""
+
+def SDL_DisableScreenSaver() -> None:
+    """Отключает скринсейвер."""
+
+
+def SDL_GL_LoadLibrary(path: str) -> int:
+    """Загружает библиотеку OpenGL."""
+
+def SDL_GL_GetProcAddress(proc: str) -> int:
+    """Возвращает адрес функции OpenGL."""
+
+def SDL_GL_UnloadLibrary() -> None:
+    """Выгружает библиотеку OpenGL."""
+
+def SDL_GL_ExtensionSupported(extension: str) -> bool:
+    """Проверяет поддержку расширения OpenGL."""
+
+def SDL_GL_ResetAttributes() -> None:
+    """Сбрасывает атрибуты OpenGL по умолчанию."""
+
+def SDL_GL_SetAttribute(attr: int, value: int) -> int:
+    """Устанавливает атрибут OpenGL."""
+
+def SDL_GL_GetAttribute(attr: int) -> int:
+    """Возвращает значение атрибута OpenGL."""
+
+def SDL_GL_CreateContext(window: SDL_Window) -> SDL_GLContext:
+    """Создаёт контекст OpenGL для окна."""
+
+def SDL_GL_MakeCurrent(window: SDL_Window, context: SDL_GLContext) -> int:
+    """Делает контекст OpenGL текущим для окна."""
+
+def SDL_GL_GetCurrentWindow() -> SDL_Window | None:
+    """Возвращает окно, для которого текущий контекст OpenGL является текущим."""
+
+def SDL_GL_GetCurrentContext() -> SDL_GLContext | None:
+    """Возвращает текущий контекст OpenGL."""
+
+def SDL_GL_GetDrawableSize(window: SDL_Window) -> tuple[int, int]:
+    """Возвращает размер drawable области окна в пикселях."""
+
+def SDL_GL_SetSwapInterval(interval: int) -> int:
+    """Устанавливает интервал обмена буферов."""
+
+def SDL_GL_GetSwapInterval() -> int:
+    """Возвращает интервал обмена буферов."""
+
+def SDL_GL_SwapWindow(window: SDL_Window) -> None:
+    """Обменивает буферы окна."""
+
+def SDL_GL_DeleteContext(context: SDL_GLContext) -> None:
+    """Удаляет контекст OpenGL."""

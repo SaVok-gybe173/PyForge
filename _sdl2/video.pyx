@@ -153,44 +153,44 @@ cpdef int SDL_GetDisplayOrientation(int displayIndex):
     return c_SDL_GetDisplayOrientation(displayIndex)
 
 
-cpdef int SDL_GetNumDisplayModes(int display_index):
-    return c_SDL_GetNumDisplayModes(display_index)
+cpdef int SDL_GetNumDisplayModes(int displayIndex):
+    return c_SDL_GetNumDisplayModes(displayIndex)
 
 
-cpdef SDL_DisplayMode SDL_GetDisplayMode(int display_index, int mode_index):
+cpdef SDL_DisplayMode SDL_GetDisplayMode(int displayIndex, int mode_index):
     cdef SDL_DisplayMode result = SDL_DisplayMode()
-    if c_SDL_GetDisplayMode(display_index, mode_index, &result._mode) != 0:
+    if c_SDL_GetDisplayMode(displayIndex, mode_index, &result._mode) != 0:
         raise RuntimeError("SDL_GetDisplayMode: " + SDL_GetError())
     return result
 
 
-cpdef SDL_DisplayMode SDL_GetCurrentDisplayMode(int display_index):
+cpdef SDL_DisplayMode SDL_GetCurrentDisplayMode(int displayIndex):
     cdef SDL_DisplayMode result = SDL_DisplayMode()
-    if c_SDL_GetCurrentDisplayMode(display_index, &result._mode) != 0:
+    if c_SDL_GetCurrentDisplayMode(displayIndex, &result._mode) != 0:
         raise RuntimeError("SDL_GetCurrentDisplayMode: " + SDL_GetError())
     return result
 
 
-cpdef SDL_DisplayMode SDL_GetDesktopDisplayMode(int display_index):
+cpdef SDL_DisplayMode SDL_GetDesktopDisplayMode(int displayIndex):
     cdef SDL_DisplayMode result = SDL_DisplayMode()
-    if c_SDL_GetDesktopDisplayMode(display_index, &result._mode) != 0:
+    if c_SDL_GetDesktopDisplayMode(displayIndex, &result._mode) != 0:
         raise RuntimeError("SDL_GetDesktopDisplayMode: " + SDL_GetError())
     return result
 
 
-cpdef object SDL_GetClosestDisplayMode(int display_index, SDL_DisplayMode mode):
+cpdef object SDL_GetClosestDisplayMode(int displayIndex, SDL_DisplayMode mode):
     cdef SDL_DisplayMode closest = SDL_DisplayMode()
     cdef c_SDL_DisplayMode* result = c_SDL_GetClosestDisplayMode(
-        display_index, &mode._mode, &closest._mode)
+        displayIndex, &mode._mode, &closest._mode)
     if result == NULL:
         return None
     return closest
 
 
-cpdef size_t SDL_GetClosestDisplayModePtr(int display_index, SDL_DisplayMode mode):
+cpdef size_t SDL_GetClosestDisplayModePtr(int displayIndex, SDL_DisplayMode mode):
     cdef SDL_DisplayMode closest = SDL_DisplayMode()
     cdef c_SDL_DisplayMode* result = c_SDL_GetClosestDisplayMode(
-        display_index, &mode._mode, &closest._mode)
+        displayIndex, &mode._mode, &closest._mode)
     if result == NULL:
         return 0
     return <size_t>result
@@ -308,7 +308,7 @@ cpdef uint32_t SDL_GetWindowFlags(SDL_Window window):
 
 
 cpdef void SDL_SetWindowTitle(SDL_Window window, str title):
-    c_SDL_SetWindowTitle(window._ptr, title.encode('utf-8'))
+    c_SDL_SetWindowTitle(window._ptr, <const char*>title.encode('utf-8'))
 
 
 cpdef str SDL_GetWindowTitle(SDL_Window window):

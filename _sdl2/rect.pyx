@@ -147,11 +147,11 @@ cdef void _fill_rect(c_SDL_Rect* dst, object src):
 
 cdef void _fill_frect(c_SDL_FRect* dst, object src):
     """Заполняет C-структуру c_SDL_FRect из SDL_FRect / tuple / duck-typed объекта."""
-    if isinstance(src, SDL_Rect):
-        dst.x = (<c_SDL_FRect>src)._rect.x
-        dst.y = (<c_SDL_FRect>src)._rect.y
-        dst.w = (<c_SDL_FRect>src)._rect.w
-        dst.h = (<c_SDL_FRect>src)._rect.h
+    if isinstance(src, SDL_FRect):
+        dst.x = (<SDL_FRect>src)._frect.x
+        dst.y = (<SDL_FRect>src)._frect.y
+        dst.w = (<SDL_FRect>src)._frect.w
+        dst.h = (<SDL_FRect>src)._frect.h
     elif isinstance(src, (tuple, list)):
         dst.x = <float>src[0]
         dst.y = <float>src[1]

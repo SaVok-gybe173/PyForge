@@ -2,8 +2,6 @@
 
 from typing import Final, Callable
 
-import sdl2
-
 type Uint8 = int
 type Uint16 = int
 
@@ -506,7 +504,7 @@ def SDL_CalculateGammaRamp(gamma: float) -> list[Uint16]:
 
     Args:
         gamma: коэффициент гаммы, где 0.0 соответствует черному цвету, а 1.0 — линейному отображению (без изменений).
-        
+
     Returns:
         массив из 256 значений, в который будет записана гамма-кривая. 
 

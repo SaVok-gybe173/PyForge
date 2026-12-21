@@ -8,7 +8,8 @@ from .pixels cimport (
     _wrap_pixelformat, _wrap_palette,
 )
 from .rect cimport SDL_Rect, c_SDL_Rect
-
+from cpython.mem cimport PyMem_Malloc, PyMem_Free
+from .rect cimport _fill_rect
 
 cdef SDL_Surface _wrap_surface(c_SDL_Surface* ptr, bint owns):
     """Создаёт Python-обёртку SDL_Surface вокруг C-указателя.
@@ -21,25 +22,6 @@ cdef SDL_Surface _wrap_surface(c_SDL_Surface* ptr, bint owns):
     s._ptr = ptr
     s._owns_ptr = owns
     return s
-
-
-cdef void _fill_rect(c_SDL_Rect* dst, object src):
-    """Заполняет C-структуру SDL_Rect из SDL_Rect / tuple / duck-typed объекта."""
-    if isinstance(src, SDL_Rect):
-        dst.x = (<SDL_Rect>src)._rect.x
-        dst.y = (<SDL_Rect>src)._rect.y
-        dst.w = (<SDL_Rect>src)._rect.w
-        dst.h = (<SDL_Rect>src)._rect.h
-    elif isinstance(src, (tuple, list)):
-        dst.x = <int>src[0]
-        dst.y = <int>src[1]
-        dst.w = <int>src[2]
-        dst.h = <int>src[3]
-    else:
-        dst.x = <int>src.x
-        dst.y = <int>src.y
-        dst.w = <int>src.w
-        dst.h = <int>src.h
 
 
 cdef void _require_ptr(SDL_Surface surface):
@@ -380,7 +362,6 @@ cpdef int SDL_FillRects(SDL_Surface dst, list rects, uint32_t color):
     cdef int n = len(rects)
     if n == 0:
         return 0
-    from cpython.mem cimport PyMem_Malloc, PyMem_Free
     cdef c_SDL_Rect* arr = <c_SDL_Rect*>PyMem_Malloc(n * sizeof(c_SDL_Rect))
     if arr == NULL:
         raise MemoryError()

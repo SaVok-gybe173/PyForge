@@ -42,6 +42,9 @@ cdef class SDL_Rect:
 cdef class SDL_FRect:
     cdef c_SDL_FRect _frect
 
+cdef void _fill_rect(c_SDL_Rect* dst, object src)
+cdef void _fill_frect(c_SDL_FRect* dst, object src)
+
 cdef bint c_SDL_PointInRect(c_SDL_Point *p, c_SDL_Rect *r)
 cdef bint c_SDL_RectEmpty(c_SDL_Rect *r)
 cdef bint c_SDL_PointInFRect(c_SDL_FPoint *p, c_SDL_FRect *r)

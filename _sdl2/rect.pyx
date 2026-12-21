@@ -1,4 +1,4 @@
-from cython.cimports.cpython.mem import PyMem_Malloc, PyMem_Realloc, PyMem_Free
+from cpython.mem cimport PyMem_Malloc, PyMem_Realloc, PyMem_Free
 from libc.math cimport fabsf
 
 cdef float SDL_FLT_EPSILON = 1.19209290e-07
@@ -127,6 +127,43 @@ cdef class SDL_FRect:
     def __repr__(self):
         return f"SDL_FRect(x={self._frect.x}, y={self._frect.y}, w={self._frect.w}, h={self._frect.h})"
 
+cdef void _fill_rect(c_SDL_Rect* dst, object src):
+    """Заполняет C-структуру c_SDL_Rect из SDL_Rect / tuple / duck-typed объекта."""
+    if isinstance(src, SDL_Rect):
+        dst.x = (<SDL_Rect>src)._rect.x
+        dst.y = (<SDL_Rect>src)._rect.y
+        dst.w = (<SDL_Rect>src)._rect.w
+        dst.h = (<SDL_Rect>src)._rect.h
+    elif isinstance(src, (tuple, list)):
+        dst.x = <int>src[0]
+        dst.y = <int>src[1]
+        dst.w = <int>src[2]
+        dst.h = <int>src[3]
+    else:
+        dst.x = <int>src.x
+        dst.y = <int>src.y
+        dst.w = <int>src.w
+        dst.h = <int>src.h
+
+cdef void _fill_frect(c_SDL_FRect* dst, object src):
+    """Заполняет C-структуру c_SDL_FRect из SDL_FRect / tuple / duck-typed объекта."""
+    if isinstance(src, SDL_Rect):
+        dst.x = (<c_SDL_FRect>src)._rect.x
+        dst.y = (<c_SDL_FRect>src)._rect.y
+        dst.w = (<c_SDL_FRect>src)._rect.w
+        dst.h = (<c_SDL_FRect>src)._rect.h
+    elif isinstance(src, (tuple, list)):
+        dst.x = <float>src[0]
+        dst.y = <float>src[1]
+        dst.w = <float>src[2]
+        dst.h = <float>src[3]
+    else:
+        dst.x = <float>src.x
+        dst.y = <float>src.y
+        dst.w = <float>src.w
+        dst.h = <float>src.h
+
+
 cdef bint c_SDL_PointInRect(c_SDL_Point *p, c_SDL_Rect *r):
 
     return (p.x >= r.x) and (p.x < (r.x + r.w)) and \
@@ -211,29 +248,8 @@ cpdef bint SDL_RectEquals(object a, object b):
 
 cpdef bint SDL_HasIntersection(object a, object b):
     cdef c_SDL_Rect _a, _b
-
-    if isinstance(a, SDL_Rect):
-        _a.x = (<SDL_Rect>a)._rect.x
-        _a.y = (<SDL_Rect>a)._rect.y
-        _a.w = (<SDL_Rect>a)._rect.w
-        _a.h = (<SDL_Rect>a)._rect.h
-    else:
-        _a.x = a.x
-        _a.y = a.y
-        _a.w = a.w
-        _a.h = a.h
-
-    if isinstance(b, SDL_Rect):
-        _b.x = (<SDL_Rect>b)._rect.x
-        _b.y = (<SDL_Rect>b)._rect.y
-        _b.w = (<SDL_Rect>b)._rect.w
-        _b.h = (<SDL_Rect>b)._rect.h
-    else:
-        _b.x = b.x
-        _b.y = b.y
-        _b.w = b.w
-        _b.h = b.h
-
+    _fill_rect(&_a, a)
+    _fill_rect(&_b, b)
     return c_SDL_HasIntersection(&_a, &_b) != 0
 
 cpdef tuple SDL_IntersectRect(object a, object b):
@@ -241,21 +257,8 @@ cpdef tuple SDL_IntersectRect(object a, object b):
     cdef c_SDL_Rect _a, _b, _res
     cdef SDL_Rect out_rect
 
-    if isinstance(a, SDL_Rect):
-        _a.x = (<SDL_Rect>a)._rect.x
-        _a.y = (<SDL_Rect>a)._rect.y
-        _a.w = (<SDL_Rect>a)._rect.w
-        _a.h = (<SDL_Rect>a)._rect.h
-    else:
-        _a.x = a.x; _a.y = a.y; _a.w = a.w; _a.h = a.h
-
-    if isinstance(b, SDL_Rect):
-        _b.x = (<SDL_Rect>b)._rect.x
-        _b.y = (<SDL_Rect>b)._rect.y
-        _b.w = (<SDL_Rect>b)._rect.w
-        _b.h = (<SDL_Rect>b)._rect.h
-    else:
-        _b.x = b.x; _b.y = b.y; _b.w = b.w; _b.h = b.h
+    _fill_rect(&_a, a)
+    _fill_rect(&_b, b)
 
     _res.x = 0; _res.y = 0; _res.w = 0; _res.h = 0
 
@@ -268,21 +271,8 @@ cpdef SDL_Rect SDL_UnionRect(object a, object b):
     cdef c_SDL_Rect _a, _b, _res
     cdef SDL_Rect out_rect
 
-    if isinstance(a, SDL_Rect):
-        _a.x = (<SDL_Rect>a)._rect.x
-        _a.y = (<SDL_Rect>a)._rect.y
-        _a.w = (<SDL_Rect>a)._rect.w
-        _a.h = (<SDL_Rect>a)._rect.h
-    else:
-        _a.x = a.x; _a.y = a.y; _a.w = a.w; _a.h = a.h
-
-    if isinstance(b, SDL_Rect):
-        _b.x = (<SDL_Rect>b)._rect.x
-        _b.y = (<SDL_Rect>b)._rect.y
-        _b.w = (<SDL_Rect>b)._rect.w
-        _b.h = (<SDL_Rect>b)._rect.h
-    else:
-        _b.x = b.x; _b.y = b.y; _b.w = b.w; _b.h = b.h
+    _fill_rect(&_a, a)
+    _fill_rect(&_b, b)
 
     _res.x = 0; _res.y = 0; _res.w = 0; _res.h = 0
 
@@ -360,13 +350,7 @@ cpdef tuple SDL_IntersectRectAndLine(object rect, int x1, int y1, int x2, int y2
     cdef int _y2 = y2
     cdef bint ok
 
-    if isinstance(rect, SDL_Rect):
-        _r.x = (<SDL_Rect>rect)._rect.x
-        _r.y = (<SDL_Rect>rect)._rect.y
-        _r.w = (<SDL_Rect>rect)._rect.w
-        _r.h = (<SDL_Rect>rect)._rect.h
-    else:
-        _r.x = rect.x; _r.y = rect.y; _r.w = rect.w; _r.h = rect.h
+    _fill_rect(&_r, rect)
 
     ok = c_SDL_IntersectRectAndLine(&_r, &_x1, &_y1, &_x2, &_y2) != 0
     return (ok, (_x1, _y1, _x2, _y2))
@@ -430,18 +414,10 @@ cpdef bint SDL_FRectEqualsEpsilon(object a, object b, float epsilon):
         return False
     if a is b:
         return True
-    cdef c_SDL_FRect _a = c_SDL_FRect()
-    cdef c_SDL_FRect _b = c_SDL_FRect()
-    if isinstance(a, SDL_FRect):
-        _a.x = <float>(<SDL_FRect>a)._frect.x; _a.y = <float>(<SDL_FRect>a)._frect.y
-        _a.w = <float>(<SDL_FRect>a)._frect.w; _a.h = <float>(<SDL_FRect>a)._frect.h
-    else:
-        _a.x = <float>a.x; _a.y = <float>a.y; _a.w = <float>a.w; _a.h = <float>a.h
-    if isinstance(b, SDL_FRect):
-        _b.x = <float>(<SDL_FRect>b)._frect.x; _b.y = <float>(<SDL_FRect>b)._frect.y
-        _b.w = <float>(<SDL_FRect>b)._frect.w; _b.h = <float>(<SDL_FRect>b)._frect.h
-    else:
-        _b.x = <float>b.x; _b.y = <float>b.y; _b.w = <float>b.w; _b.h = <float>b.h
+    cdef c_SDL_FRect _a
+    cdef c_SDL_FRect _b
+    _fill_frect(&_a, a)
+    _fill_frect(&_b, b)
     return c_SDL_FRectEqualsEpsilon(&_a, &_b, epsilon)
 
 
@@ -449,56 +425,35 @@ cpdef bint SDL_FRectEquals(object a, object b):
     return SDL_FRectEqualsEpsilon(a, b, SDL_FLT_EPSILON)
 
 cpdef bint SDL_HasIntersectionF(object a, object b):
-    cdef c_SDL_FRect _a = c_SDL_FRect()
-    cdef c_SDL_FRect _b = c_SDL_FRect()
-    if isinstance(a, SDL_FRect):
-        _a.x = <float>(<SDL_FRect>a)._frect.x; _a.y = <float>(<SDL_FRect>a)._frect.y
-        _a.w = <float>(<SDL_FRect>a)._frect.w; _a.h = <float>(<SDL_FRect>a)._frect.h
-    else:
-        _a.x = <float>a.x; _a.y = <float>a.y; _a.w = <float>a.w; _a.h = <float>a.h
-    if isinstance(b, SDL_FRect):
-        _b.x = <float>(<SDL_FRect>b)._frect.x; _b.y = <float>(<SDL_FRect>b)._frect.y
-        _b.w = <float>(<SDL_FRect>b)._frect.w; _b.h = <float>(<SDL_FRect>b)._frect.h
-    else:
-        _b.x = <float>b.x; _b.y = <float>b.y; _b.w = <float>b.w; _b.h = <float>b.h
+    cdef c_SDL_FRect _a
+    cdef c_SDL_FRect _b
+    _fill_frect(&_a, a)
+    _fill_frect(&_b, b)
     return c_SDL_HasIntersectionF(&_a, &_b) != 0
 
 
 cpdef tuple SDL_IntersectFRect(object a, object b):
-    cdef c_SDL_FRect _a = c_SDL_FRect()
-    cdef c_SDL_FRect _b = c_SDL_FRect()
-    cdef c_SDL_FRect _res = c_SDL_FRect()
+    cdef c_SDL_FRect _a
+    cdef c_SDL_FRect _b
+    cdef c_SDL_FRect _res
     cdef bint ok
-    if isinstance(a, SDL_FRect):
-        _a.x = <float>(<SDL_FRect>a)._frect.x; _a.y = <float>(<SDL_FRect>a)._frect.y
-        _a.w = <float>(<SDL_FRect>a)._frect.w; _a.h = <float>(<SDL_FRect>a)._frect.h
-    else:
-        _a.x = <float>a.x; _a.y = <float>a.y; _a.w = <float>a.w; _a.h = <float>a.h
-    if isinstance(b, SDL_FRect):
-        _b.x = <float>(<SDL_FRect>b)._frect.x; _b.y = <float>(<SDL_FRect>b)._frect.y
-        _b.w = <float>(<SDL_FRect>b)._frect.w; _b.h = <float>(<SDL_FRect>b)._frect.h
-    else:
-        _b.x = <float>b.x; _b.y = <float>b.y; _b.w = <float>b.w; _b.h = <float>b.h
+
+    _fill_frect(&_a, a)
+    _fill_frect(&_b, b)
     _res.x = 0.0; _res.y = 0.0; _res.w = 0.0; _res.h = 0.0
+
     ok = c_SDL_IntersectFRect(&_a, &_b, &_res) != 0
     return (ok, SDL_FRect(_res.x, _res.y, _res.w, _res.h))
 
 
 cpdef SDL_FRect SDL_UnionFRect(object a, object b):
-    cdef c_SDL_FRect _a = c_SDL_FRect()
-    cdef c_SDL_FRect _b = c_SDL_FRect()
-    cdef c_SDL_FRect _res = c_SDL_FRect()
+    cdef c_SDL_FRect _a
+    cdef c_SDL_FRect _b
+    cdef c_SDL_FRect _res
 
-    if isinstance(a, SDL_FRect):
-        _a.x = <float>(<SDL_FRect>a)._frect.x; _a.y = <float>(<SDL_FRect>a)._frect.y
-        _a.w = <float>(<SDL_FRect>a)._frect.w; _a.h = <float>(<SDL_FRect>a)._frect.h
-    else:
-        _a.x = <float>a.x; _a.y = <float>a.y; _a.w = <float>a.w; _a.h = <float>a.h
-    if isinstance(b, SDL_FRect):
-        _b.x = <float>(<SDL_FRect>b)._frect.x; _b.y = <float>(<SDL_FRect>b)._frect.y
-        _b.w = <float>(<SDL_FRect>b)._frect.w; _b.h = <float>(<SDL_FRect>b)._frect.h
-    else:
-        _b.x = <float>b.x; _b.y = <float>b.y; _b.w = <float>b.w; _b.h = <float>b.h
+    _fill_frect(&_a, a)
+    _fill_frect(&_b, b)
+
     _res.x = 0.0; _res.y = 0.0; _res.w = 0.0; _res.h = 0.0
     c_SDL_UnionFRect(&_a, &_b, &_res)
     return SDL_FRect(_res.x, _res.y, _res.w, _res.h)
@@ -529,14 +484,7 @@ cpdef tuple SDL_EncloseFPoints(list points, object clip=None):
                 c_points[i].x = <float>pt.x
                 c_points[i].y = <float>pt.y
         if clip is not None:
-            if isinstance(clip, SDL_FRect):
-                _clip.x = <float>(<SDL_FRect>clip)._frect.x
-                _clip.y = <float>(<SDL_FRect>clip)._frect.y
-                _clip.w = <float>(<SDL_FRect>clip)._frect.w
-                _clip.h = <float>(<SDL_FRect>clip)._frect.h
-            else:
-                _clip.x = <float>clip.x; _clip.y = <float>clip.y
-                _clip.w = <float>clip.w; _clip.h = <float>clip.h
+            _fill_frect(&_clip, clip)
             p_clip = &_clip
         _res.x = 0.0; _res.y = 0.0; _res.w = 0.0; _res.h = 0.0
         ok = c_SDL_EncloseFPoints(c_points, n, p_clip, &_res) != 0
@@ -549,10 +497,6 @@ cpdef tuple SDL_IntersectFRectAndLine(object rect, float x1, float y1, float x2,
     cdef c_SDL_FRect _r
     cdef float _x1 = x1, _y1 = y1, _x2 = x2, _y2 = y2
     cdef bint ok
-    if isinstance(rect, SDL_FRect):
-        _r.x = <float>(<SDL_FRect>rect)._frect.x; _r.y = <float>(<SDL_FRect>rect)._frect.y
-        _r.w = <float>(<SDL_FRect>rect)._frect.w; _r.h = <float>(<SDL_FRect>rect)._frect.h
-    else:
-        _r.x = <float>rect.x; _r.y = <float>rect.y; _r.w = <float>rect.w; _r.h = <float>rect.h
+    _fill_frect(&_r, rect)
     ok = c_SDL_IntersectFRectAndLine(&_r, &_x1, &_y1, &_x2, &_y2) != 0
     return (ok, (_x1, _y1, _x2, _y2))

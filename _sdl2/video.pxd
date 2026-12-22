@@ -1,6 +1,7 @@
 from libc.stdint cimport uint32_t, uint16_t
 
 from .rect cimport c_SDL_Rect, c_SDL_Point
+from .surface cimport SDL_Surface
 
 cdef extern from "SDL_stdinc.h":
     void c_SDL_free "SDL_free" (void *mem)
@@ -332,6 +333,14 @@ cpdef uint32_t   SDL_GetWindowFlags(SDL_Window window)
 
 cpdef void       SDL_SetWindowTitle(SDL_Window window, str title)
 cpdef str        SDL_GetWindowTitle(SDL_Window window)
+# 
+cpdef void       SDL_SetWindowIcon(SDL_Window window, SDL_Surface icon)
+cpdef bint       SDL_HasWindowSurface(SDL_Window window)
+cpdef SDL_Surface SDL_GetWindowSurface(SDL_Window window)
+cpdef int        SDL_UpdateWindowSurface(SDL_Window window)
+cpdef int        SDL_UpdateWindowSurfaceRects(SDL_Window window, list rects)
+cpdef int        SDL_DestroyWindowSurface(SDL_Window window)
+#
 cpdef void       SDL_SetWindowPosition(SDL_Window window, int x, int y)
 cpdef object     SDL_GetWindowPosition(SDL_Window window)
 cpdef void       SDL_SetWindowSize(SDL_Window window, int w, int h)

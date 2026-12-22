@@ -1,7 +1,7 @@
 from libc.stdint cimport uint32_t, uint16_t
 from .error cimport SDL_GetError
-from .rect cimport SDL_Point, SDL_Rect, c_SDL_Rect, c_SDL_Point
-
+from .rect cimport SDL_Point, SDL_Rect, c_SDL_Rect, c_SDL_Point, _fill_rect
+from .surface cimport SDL_Surface, _wrap_surface
 
 cdef class SDL_DisplayMode:
     def __cinit__(self, format=0, w=0, h=0, refresh_rate=0):
@@ -46,6 +46,9 @@ cdef class SDL_Window:
             self._ptr = c_SDL_CreateWindow(<const char*>title, x, y, w, h, flags)
             if self._ptr == NULL:
                 raise RuntimeError("SDL_CreateWindow failed: " + SDL_GetError())
+        else:
+            raise RuntimeError("title=None")
+
     def __dealloc__(self):
         if self._ptr != NULL:
             c_SDL_DestroyWindow(self._ptr)
@@ -212,17 +215,7 @@ cpdef int SDL_GetPointDisplayIndex(object point):
 
 cpdef int SDL_GetRectDisplayIndex(object rect_obj):
     cdef c_SDL_Rect _r
-    if isinstance(rect_obj, SDL_Rect):
-        _r.x = <int>(<SDL_Rect>rect_obj)._rect.x
-        _r.y = <int>(<SDL_Rect>rect_obj)._rect.y
-        _r.w = <int>(<SDL_Rect>rect_obj)._rect.w
-        _r.h = <int>(<SDL_Rect>rect_obj)._rect.h
-    elif isinstance(rect_obj, (tuple, list)):
-        _r.x = <int>rect_obj[0]; _r.y = <int>rect_obj[1]
-        _r.w = <int>rect_obj[2]; _r.h = <int>rect_obj[3]
-    else:
-        _r.x = <int>rect_obj.x; _r.y = <int>rect_obj.y
-        _r.w = <int>rect_obj.w; _r.h = <int>rect_obj.h
+    _fill_rect(&_r, rect_obj)
     return c_SDL_GetRectDisplayIndex(&_r)
 
 
@@ -317,6 +310,63 @@ cpdef str SDL_GetWindowTitle(SDL_Window window):
         return ""
     return t.decode('utf-8', 'replace')
 
+cpdef void SDL_SetWindowIcon(SDL_Window window, SDL_Surface icon):
+    """Устанавливает иконку окна. icon должен жить, пока окно использует её."""
+    if icon is None:
+        raise ValueError("icon cannot be None")
+    if window._ptr == NULL:
+        raise RuntimeError("SDL_Window has been freed")
+    if icon._ptr == NULL:
+        raise RuntimeError("SDL_Surface has been freed")
+    c_SDL_SetWindowIcon(window._ptr, icon._ptr)
+
+
+cpdef bint SDL_HasWindowSurface(SDL_Window window):
+    if window._ptr == NULL:
+        raise RuntimeError("SDL_Window has been freed")
+    return c_SDL_HasWindowSurface(window._ptr) != 0
+
+
+cpdef SDL_Surface SDL_GetWindowSurface(SDL_Window window):
+    """Возвращает surface окна (SDL-управляемый, НЕ освобождать вручную)."""
+    if window._ptr == NULL:
+        raise RuntimeError("SDL_Window has been freed")
+    cdef c_SDL_Surface* ptr = c_SDL_GetWindowSurface(window._ptr)
+    if ptr == NULL:
+        raise RuntimeError("SDL_GetWindowSurface: " + SDL_GetError())
+    return _wrap_surface(ptr, False)
+
+
+cpdef int SDL_UpdateWindowSurface(SDL_Window window):
+    if window._ptr == NULL:
+        raise RuntimeError("SDL_Window has been freed")
+    return c_SDL_UpdateWindowSurface(window._ptr)
+
+
+cpdef int SDL_UpdateWindowSurfaceRects(SDL_Window window, list rects):
+    if window._ptr == NULL:
+        raise RuntimeError("SDL_Window has been freed")
+    cdef int n = len(rects)
+    if n == 0:
+        return 0
+    from cpython.mem cimport PyMem_Malloc, PyMem_Free
+    cdef c_SDL_Rect* arr = <c_SDL_Rect*>PyMem_Malloc(n * sizeof(c_SDL_Rect))
+    if arr == NULL:
+        raise MemoryError()
+    cdef int i
+    try:
+        for i in range(n):
+            r = rects[i]
+            _fill_rect(&arr[i], r)
+        return c_SDL_UpdateWindowSurfaceRects(window._ptr, arr, n)
+    finally:
+        PyMem_Free(arr)
+
+
+cpdef int SDL_DestroyWindowSurface(SDL_Window window):
+    if window._ptr == NULL:
+        raise RuntimeError("SDL_Window has been freed")
+    return c_SDL_DestroyWindowSurface(window._ptr)
 
 cpdef void SDL_SetWindowPosition(SDL_Window window, int x, int y):
     c_SDL_SetWindowPosition(window._ptr, x, y)
@@ -438,17 +488,7 @@ cpdef int SDL_SetWindowMouseRect(SDL_Window window, object rect_obj):
     cdef c_SDL_Rect r
     if rect_obj is None:
         return c_SDL_SetWindowMouseRect(window._ptr, NULL)
-    if isinstance(rect_obj, SDL_Rect):
-        r.x = (<SDL_Rect>rect_obj)._rect.x
-        r.y = (<SDL_Rect>rect_obj)._rect.y
-        r.w = (<SDL_Rect>rect_obj)._rect.w
-        r.h = (<SDL_Rect>rect_obj)._rect.h
-    elif isinstance(rect_obj, (tuple, list)):
-        r.x = rect_obj[0]; r.y = rect_obj[1]
-        r.w = rect_obj[2]; r.h = rect_obj[3]
-    else:
-        r.x = rect_obj.x; r.y = rect_obj.y
-        r.w = rect_obj.w; r.h = rect_obj.h
+    _fill_rect(&r, rect_obj)
     return c_SDL_SetWindowMouseRect(window._ptr, &r)
 
 

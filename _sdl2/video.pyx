@@ -1,4 +1,5 @@
 from libc.stdint cimport uint32_t, uint16_t
+from cpython.mem cimport PyMem_Malloc, PyMem_Free
 from .error cimport SDL_GetError
 from .rect cimport SDL_Point, SDL_Rect, c_SDL_Rect, c_SDL_Point, _fill_rect
 from .surface cimport SDL_Surface, _wrap_surface
@@ -349,7 +350,6 @@ cpdef int SDL_UpdateWindowSurfaceRects(SDL_Window window, list rects):
     cdef int n = len(rects)
     if n == 0:
         return 0
-    from cpython.mem cimport PyMem_Malloc, PyMem_Free
     cdef c_SDL_Rect* arr = <c_SDL_Rect*>PyMem_Malloc(n * sizeof(c_SDL_Rect))
     if arr == NULL:
         raise MemoryError()

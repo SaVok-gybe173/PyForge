@@ -41,21 +41,22 @@ cdef class SDL_DisplayMode:
 cdef class SDL_Window:
     def __cinit__(self, title=None, int x=0, int y=0, int w=0, int h=0, uint32_t flags=0):
         self._ptr = NULL
-        if title is not None:
-            if isinstance(title, str):
-                title = title.encode('utf-8')
-            self._ptr = c_SDL_CreateWindow(<const char*>title, x, y, w, h, flags)
-            if self._ptr == NULL:
-                raise RuntimeError("SDL_CreateWindow failed: " + SDL_GetError())
-        else:
-            raise RuntimeError("title=None")
+        self._owns_ptr = False
+        if title is None:
+            return
+        if isinstance(title, str):
+            title = title.encode('utf-8')
+        self._ptr = c_SDL_CreateWindow(<const char*>title, x, y, w, h, flags)
+        if self._ptr == NULL:
+            raise RuntimeError("SDL_CreateWindow failed: " + SDL_GetError())
+        self._owns_ptr = True
 
     def __dealloc__(self):
-        if self._ptr != NULL:
+        if self._ptr != NULL and self._owns_ptr:
             c_SDL_DestroyWindow(self._ptr)
-            self._ptr = NULL
-
-
+        self._ptr = NULL
+        self._owns_ptr = False
+        
 
 cdef class SDL_GLContext:
     def __cinit__(self):

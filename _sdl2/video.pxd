@@ -281,6 +281,7 @@ cpdef enum:
 
 cdef class SDL_Window:
     cdef c_SDL_Window* _ptr
+    cdef bint _owns_ptr
 
 cdef class SDL_DisplayMode:
     cdef c_SDL_DisplayMode _mode

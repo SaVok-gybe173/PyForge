@@ -1,5 +1,5 @@
 
-ctypedef enum:
+cpdef enum:
     SDL_SCANCODE_UNKNOWN = 0
 
     SDL_SCANCODE_A = 4

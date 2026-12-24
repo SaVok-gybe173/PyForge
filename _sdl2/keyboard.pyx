@@ -96,4 +96,4 @@ cpdef bint SDL_HasScreenKeyboardSupport():
     return c_SDL_HasScreenKeyboardSupport() != 0
 
 cpdef bint SDL_IsScreenKeyboardShown(SDL_Window window):
-    return c_SDL_IsScreenKeyboardShown(&window._ptr) != 0
+    return c_SDL_IsScreenKeyboardShown(window._ptr) != 0

@@ -1,7 +1,7 @@
 from libc.stdint cimport uint8_t, uint16_t, uint32_t, uint64_t, int16_t, int32_t, int64_t
 from .video cimport c_SDL_Window, SDL_Window
 from .rect cimport c_SDL_Rect, SDL_Rect
-
+from .keycode cimport *
 
 cdef extern from "SDL_keyboard.h":
     ctypedef struct c_SDL_Keysym "SDL_Keysym":
@@ -10,8 +10,8 @@ cdef extern from "SDL_keyboard.h":
         uint16_t mod
         uint32_t unused
 
-    c_SDL_Window c_SDL_GetKeyboardFocus "SDL_GetKeyboardFocus" ()
-    uint8_t c_SDL_GetKeyboardState "SDL_GetKeyboardState" (int *numkeys)
+    c_SDL_Window* c_SDL_GetKeyboardFocus "SDL_GetKeyboardFocus" ()
+    const uint8_t* c_SDL_GetKeyboardState "SDL_GetKeyboardState" (int *numkeys)
     void c_SDL_ResetKeyboard "SDL_ResetKeyboard" ()
     int c_SDL_GetModState "SDL_GetModState" ()
     void c_SDL_SetModState "SDL_SetModState" (int modstate)

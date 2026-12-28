@@ -163,6 +163,28 @@ cdef void _fill_frect(c_SDL_FRect* dst, object src):
         dst.w = <float>src.w
         dst.h = <float>src.h
 
+cdef void _fill_point(c_SDL_Point* dst, object src):
+    if isinstance(src, SDL_Point):
+        dst.x = (<SDL_Point>src)._frect.x
+        dst.y = (<SDL_Point>src)._frect.y
+    elif isinstance(src, (tuple, list)):
+        dst.x = <int>src[0]
+        dst.y = <int>src[1]
+    else:
+        dst.x = <int>src.x
+        dst.y = <int>src.y
+
+cdef void _fill_fpoint(c_SDL_FPoint* dst, object src):
+    if isinstance(src, SDL_FPoint):
+        dst.x = (<SDL_FPoint>src)._frect.x
+        dst.y = (<SDL_FPoint>src)._frect.y
+    elif isinstance(src, (tuple, list)):
+        dst.x = <float>src[0]
+        dst.y = <float>src[1]
+    else:
+        dst.x = <float>src.x
+        dst.y = <float>src.y
+
 
 cdef bint c_SDL_PointInRect(c_SDL_Point *p, c_SDL_Rect *r):
 
@@ -305,27 +327,10 @@ cpdef tuple SDL_EnclosePoints(list points, object clip=None):
 
     try:
         for i in range(n):
-            pt = points[i]
-            if isinstance(pt, SDL_Point):
-                c_points[i].x = <int>(<SDL_Point>pt)._point.x
-                c_points[i].y = <int>(<SDL_Point>pt)._point.y
-            elif isinstance(pt, (tuple, list)):
-                c_points[i].x = <int>pt[0]
-                c_points[i].y = <int>pt[1]
-            else:
-                c_points[i].x = <int>pt.x
-                c_points[i].y = <int>pt.y
+            _fill_point(&c_points[i], points[i])
 
-        # опциональный clip
         if clip is not None:
-            if isinstance(clip, SDL_Rect):
-                _clip.x = (<SDL_Rect>clip)._rect.x
-                _clip.y = (<SDL_Rect>clip)._rect.y
-                _clip.w = (<SDL_Rect>clip)._rect.w
-                _clip.h = (<SDL_Rect>clip)._rect.h
-            else:
-                _clip.x = clip.x; _clip.y = clip.y
-                _clip.w = clip.w; _clip.h = clip.h
+            _fill_rect(&_clip, clip)
             p_clip = &_clip
 
         _res.x = 0; _res.y = 0; _res.w = 0; _res.h = 0
@@ -382,6 +387,7 @@ cdef bint c_SDL_FRectEquals(c_SDL_FRect *a, c_SDL_FRect *b):
 
 cpdef bint SDL_PointInFRect(object p, object r):
     cdef float px, py, rx, ry, rw, rh
+
     if isinstance(p, SDL_FPoint):
         px = <float>(<SDL_FPoint>p)._fpoint.x; py = <float>(<SDL_FPoint>p)._fpoint.y
     elif isinstance(p, (tuple, list)):
@@ -473,16 +479,8 @@ cpdef tuple SDL_EncloseFPoints(list points, object clip=None):
         raise MemoryError()
     try:
         for i in range(n):
-            pt = points[i]
-            if isinstance(pt, SDL_FPoint):
-                c_points[i].x = <float>(<SDL_FPoint>pt)._fpoint.x
-                c_points[i].y = <float>(<SDL_FPoint>pt)._fpoint.y
-            elif isinstance(pt, (tuple, list)):
-                c_points[i].x = <float>pt[0]
-                c_points[i].y = <float>pt[1]
-            else:
-                c_points[i].x = <float>pt.x
-                c_points[i].y = <float>pt.y
+            _fill_fpoint(&c_points[i], points[i])
+
         if clip is not None:
             _fill_frect(&_clip, clip)
             p_clip = &_clip

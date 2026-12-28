@@ -1,4 +1,4 @@
-from .sdl import (Cursor, SDL_Surface,
+from .sdlcursor import (Cursor, SDL_Surface,
                 ENABLE, DISABLE, QUERY,
                 ShowCursor, GetMouseState,
                 GetGlobalMouseState, GetRelativeMouseState,
@@ -19,6 +19,8 @@ from .sdl import (Cursor, SDL_Surface,
                 FreeCursor
                 )
 
+from .custom import Switch
+
 __all__ = [ "Cursor", "SDL_Surface",
             "ENABLE", "DISABLE", "QUERY",
             "ShowCursor", "GetMouseState",
@@ -37,5 +39,7 @@ __all__ = [ "Cursor", "SDL_Surface",
             "CreateCursor", "SetCursor",
             "GetCursor", "GetDefaultCursor",
             "WarpMouseInWindow", "WarpMouseGlobal",
-            "FreeCursor"
+            "FreeCursor",
+
+            "Switch"
 ]

@@ -1,4 +1,4 @@
-from ..easel.surface import Surface
+from ..image.surface import Surface
 from typing import Final, Literal, TypeAlias
 from sdl2 import SDL_Cursor as Cursor, SDL_Surface
 import ctypes

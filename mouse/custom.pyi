@@ -1,4 +1,4 @@
-from .sdl import SYSTEM_CURSOR_HAND, SYSTEM_CURSOR_ARROW, CreateSystemCursor, SetCursor
+from .sdlcursor import SYSTEM_CURSOR_HAND, SYSTEM_CURSOR_ARROW, CreateSystemCursor, SetCursor
 from ..easel.event import MouseMotionEvent
 from ..pfmath.rect import Rect
 

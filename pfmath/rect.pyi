@@ -2,9 +2,9 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 # Псевдонимы типов для удобства чтения
-Coordinate = Tuple[int, int]
-RectLike = Union["Rect", Tuple[int, int, int, int]]
-RectSequence = Sequence[RectLike]
+type Coordinate = Tuple[int, int]
+type RectLike = Union["Rect", Tuple[int, int, int, int]]
+type RectSequence = Sequence[RectLike]
 
 
 class Rect:

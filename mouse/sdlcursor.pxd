@@ -21,11 +21,6 @@ from sdl2 import ( SDL_Cursor as Cursor, SDL_Surface,
 
                     )
 
-from ..easel.surface cimport Surface
+from ..image.surface cimport Surface
 
-cpdef object CreateColorCursor(object surface, int hot_x, int hot_y):
-    if isinstance(surface, Surface):
-        return _CreateColorCursor(surface._surface, hot_x, hot_y)
-    elif isinstance(surface, SDL_Surface):
-        return _CreateColorCursor(surface, hot_x, hot_y)
-    raise TypeError
+cpdef object CreateColorCursor(object surface, int hot_x, int hot_y)

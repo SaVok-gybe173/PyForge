@@ -1,4 +1,4 @@
-from .sdl cimport (Cursor, SDL_Surface,
+from .sdlcursor cimport (Cursor, SDL_Surface,
                 ENABLE, DISABLE, QUERY,
                 ShowCursor, GetMouseState,
                 GetGlobalMouseState, GetRelativeMouseState,

@@ -1,5 +1,5 @@
 from copy import deepcopy
-from .surface import Surface
+from ..image.surface import Surface
 from ..base.logger import ObjectMeta, printError
 from ..pfmath.rect import Rect
 from ..pfmath.markup import Size, Point, isListType
@@ -35,7 +35,7 @@ from .event import (Event,
         DropEvent,
         AudioDeviceEvent
     )
-from .transform import scale
+from ..image.transform import scale
 from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
     from .window import Window
@@ -616,4 +616,5 @@ class PfObjectIMG(PfObject):
     @width_height.setter
     def width_height(self, width_height: Size | tuple[int, int]) -> None:
         PfObject.width_height.fset(self, width_height)
+        print(type(self.img), self.img)
         self.img = scale(self.img, self.width_height)

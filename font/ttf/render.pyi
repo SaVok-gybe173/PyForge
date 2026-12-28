@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from ...easel.surface import Surface
+from ...image.surface import Surface
 from .font import Font
 
 # (r, g, b) или (r, g, b, a)

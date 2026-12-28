@@ -4,26 +4,19 @@
 # cython: cdivision=True
 # cython: initializedcheck=False
 # cython: nonecheck=False
-# cython: cdivision=True
-# cython: c_string_type=unicode
-# cython: c_string_encoding=utf-8
 
-from libc.stdint cimport uint32_t, uint8_t, uintptr_t, uint64_t
+from libc.stdint cimport uint32_t, uint8_t, uint64_t
 from libc.math cimport sqrt, sin, cos, floor, fabs, M_PI
-from libc.stdlib cimport malloc, free, realloc
+from libc.stdlib cimport malloc, free
 from libc.string cimport memcpy
 
-from .surface cimport Surface
+from ..cpu.backend cimport CPUbackend
 from ..pfmath.rect cimport Rect
 
-import sdl2
-import sdl2.surface as sdl2_surface
-import sdl2.pixels as sdl2_pixels
-import sdl2.rect as sdl2_rect
 
-# базовые inline-примитивы
+#  Inline-примитивы
 
-cdef inline uint32_t _map_color(Surface s, object color):
+cdef inline uint32_t _map_color(CPUbackend s, object color):
     cdef uint32_t v = 0
     if isinstance(color, (tuple, list)):
         v  = (<uint32_t>int(color[0]) << s._Rshift) & s._Rmask
@@ -39,58 +32,32 @@ cdef inline uint32_t _map_color(Surface s, object color):
     return v
 
 
-cdef inline void _put_px(Surface s, int x, int y, uint32_t color) noexcept:
-    if 0 <= x < s._w and 0 <= y < s._h:
-        s._px[y * s._pitch_u32 + x] = color
-
-
-cdef inline uint32_t _get_px(Surface s, int x, int y) noexcept:
+cdef inline uint32_t _get_px(CPUbackend s, int x, int y) noexcept:
     return s._px[y * s._pitch_u32 + x]
 
 
-cdef inline void _blend_px_over(Surface s, int x, int y,
-                                uint32_t color, uint8_t a) noexcept:
-    """Альфа-смешивание source-over (для smoothscale/rotozoom)."""
-    if a == 0 or not (0 <= x < s._w and 0 <= y < s._h):
-        return
-    cdef uint32_t* p = s._px + y * s._pitch_u32 + x
-    cdef uint32_t dst = p[0]
-    cdef uint32_t sr = (color & s._Rmask) >> s._Rshift
-    cdef uint32_t sg = (color & s._Gmask) >> s._Gshift
-    cdef uint32_t sb = (color & s._Bmask) >> s._Bshift
-    cdef uint32_t dr = (dst & s._Rmask) >> s._Rshift
-    cdef uint32_t dg = (dst & s._Gmask) >> s._Gshift
-    cdef uint32_t db = (dst & s._Bmask) >> s._Bshift
-    cdef uint32_t da = 255
-    if s._Amask:
-        da = (dst & s._Amask) >> s._Ashift
-    cdef uint32_t ia = 255 - a
-    cdef uint32_t out_a_num = a * 255 + da * ia
-    if out_a_num == 0:
-        p[0] = 0
-        return
-    cdef uint32_t out_a = out_a_num // 255
-    cdef uint32_t out_r = (sr * a * 255 + dr * da * ia) // out_a_num
-    cdef uint32_t out_g = (sg * a * 255 + dg * da * ia) // out_a_num
-    cdef uint32_t out_b = (sb * a * 255 + db * da * ia) // out_a_num
-    p[0] = ((out_r << s._Rshift) & s._Rmask) | \
-           ((out_g << s._Gshift) & s._Gmask) | \
-           ((out_b << s._Bshift) & s._Bmask) | \
-           ((out_a << s._Ashift) & s._Amask)
+cdef inline uint32_t _bilinear(CPUbackend src, double fx, double fy) noexcept:
+    """Билинейная интерполяция. Clamp за пределы - sample по краю."""
+    # clamp входных координат
+    if fx < 0:
+        fx = 0
+    elif fx > src._w - 1:
+        fx = <double>src._w - 1
+    if fy < 0:
+        fy = 0
+    elif fy > src._h - 1:
+        fy = <double>src._h - 1
 
-
-cdef inline uint32_t _bilinear(Surface src, double fx, double fy) noexcept:
-    """Билинейная интерполяция по исходной поверхности."""
     cdef int x0 = <int>floor(fx)
     cdef int y0 = <int>floor(fy)
     cdef int x1 = x0 + 1
     cdef int y1 = y0 + 1
-    if x0 < 0: x0 = 0
-    if y0 < 0: y0 = 0
     if x1 >= src._w: x1 = src._w - 1
     if y1 >= src._h: y1 = src._h - 1
+
     cdef double dx = fx - x0
     cdef double dy = fy - y0
+
     cdef uint32_t p00 = _get_px(src, x0, y0)
     cdef uint32_t p10 = _get_px(src, x1, y0)
     cdef uint32_t p01 = _get_px(src, x0, y1)
@@ -120,9 +87,9 @@ cdef inline uint32_t _bilinear(Surface src, double fx, double fy) noexcept:
     cdef uint32_t a11 = 255
     if src._Amask: a11 = (p11 & src._Amask) >> src._Ashift
 
-    cdef double w00 = (1 - dx) * (1 - dy)
-    cdef double w10 = dx * (1 - dy)
-    cdef double w01 = (1 - dx) * dy
+    cdef double w00 = (1.0 - dx) * (1.0 - dy)
+    cdef double w10 = dx * (1.0 - dy)
+    cdef double w01 = (1.0 - dx) * dy
     cdef double w11 = dx * dy
 
     cdef uint32_t r = <uint32_t>(r00 * w00 + r10 * w10 + r01 * w01 + r11 * w11)
@@ -136,15 +103,10 @@ cdef inline uint32_t _bilinear(Surface src, double fx, double fy) noexcept:
            ((a << src._Ashift) & src._Amask)
 
 
-# внутренние реализации
+#  Внутренние реализации
 
-cdef void _flip_hv(Surface src, Surface dst, bint fx, bint fy) noexcept:
-    """Единый проход: горизонтальный и/или вертикальный флип.
-
-    Читает из src, пишет в dst. Оба флага могут быть True одновременно,
-    тогда это поворот на 180°.
-    """
-    cdef int x, y, sx, sy
+cdef void _flip_hv(CPUbackend src, CPUbackend dst, bint fx, bint fy) noexcept:
+    cdef int x, y, sy
     cdef int w = src._w
     cdef int h = src._h
     cdef uint32_t* srow
@@ -160,51 +122,39 @@ cdef void _flip_hv(Surface src, Surface dst, bint fx, bint fy) noexcept:
             memcpy(drow, srow, w * sizeof(uint32_t))
 
 
-cdef void _scale_nearest(Surface src, Surface dst, int dw, int dh) noexcept:
-    """Быстрое масштабирование методом ближайшего соседа."""
+cdef void _scale_nearest(CPUbackend src, CPUbackend dst, int dw, int dh) noexcept:
     cdef int x, y
     cdef double sx = <double>src._w / dw
     cdef double sy = <double>src._h / dh
-    cdef double fx, fy
     cdef uint32_t* drow
     cdef uint32_t* srow
     for y in range(dh):
-        fy = y * sy
-        srow = src._px + (<int>fy) * src._pitch_u32
+        srow = src._px + (<int>(y * sy)) * src._pitch_u32
         drow = dst._px + y * dst._pitch_u32
         for x in range(dw):
-            fx = x * sx
-            drow[x] = srow[<int>fx]
+            drow[x] = srow[<int>(x * sx)]
 
 
-cdef void _smoothscale(Surface src, Surface dst, int dw, int dh) noexcept:
-    """Билинейная интерполяция (упрощённый smoothscale)."""
+cdef void _smoothscale(CPUbackend src, CPUbackend dst, int dw, int dh) noexcept:
     cdef int x, y
     cdef double sx = <double>src._w / dw
     cdef double sy = <double>src._h / dh
-    cdef double fx, fy
     cdef uint32_t* drow
-    cdef uint32_t color
     for y in range(dh):
-        fy = y * sy
         drow = dst._px + y * dst._pitch_u32
         for x in range(dw):
-            fx = x * sx
-            color = _bilinear(src, fx, fy)
-            drow[x] = color
+            drow[x] = _bilinear(src, x * sx, y * sy)
 
 
-cdef void _rotate_nearest(Surface src, Surface dst, double angle_rad) noexcept:
-    """Поворот без сглаживания (ближайший сосед)."""
+cdef void _rotate_nearest(CPUbackend src, CPUbackend dst, double angle_rad) noexcept:
     cdef int cx = src._w >> 1
     cdef int cy = src._h >> 1
     cdef int dcx = dst._w >> 1
     cdef int dcy = dst._h >> 1
     cdef double ca = cos(angle_rad)
     cdef double sa = sin(angle_rad)
-    cdef int x, y
+    cdef int x, y, sx, sy
     cdef double rx, ry
-    cdef int sx, sy
     cdef uint32_t* drow
     for y in range(dst._h):
         drow = dst._px + y * dst._pitch_u32
@@ -219,18 +169,16 @@ cdef void _rotate_nearest(Surface src, Surface dst, double angle_rad) noexcept:
                 drow[x] = 0
 
 
-cdef void _rotozoom(Surface src, Surface dst, double angle_rad,
+cdef void _rotozoom(CPUbackend src, CPUbackend dst, double angle_rad,
                     double zoom, bint smooth) noexcept:
-    """Комбинированный поворот + масштаб с опциональной билинейной фильтрацией."""
     cdef int cx = src._w >> 1
     cdef int cy = src._h >> 1
     cdef int dcx = dst._w >> 1
     cdef int dcy = dst._h >> 1
     cdef double ca = cos(angle_rad) / zoom
     cdef double sa = sin(angle_rad) / zoom
-    cdef int x, y
+    cdef int x, y, sx, sy
     cdef double rx, ry
-    cdef int sx, sy
     cdef uint32_t* drow
     cdef uint32_t color
     for y in range(dst._h):
@@ -253,8 +201,8 @@ cdef void _rotozoom(Surface src, Surface dst, double angle_rad,
             drow[x] = color
 
 
-cdef void _scale2x(Surface src, Surface dst) noexcept:
-    """Алгоритм Scale2X (AdvanceMAME)."""
+cdef void _scale2x(CPUbackend src, CPUbackend dst) noexcept:
+    """Scale2X (AdvanceMAME)."""
     cdef int w = src._w
     cdef int h = src._h
     cdef int x, y
@@ -272,47 +220,64 @@ cdef void _scale2x(Surface src, Surface dst) noexcept:
         drow1 = dst._px + (2 * y + 1) * dst._pitch_u32
         for x in range(w):
             E = srow_cur[x]
-            A = srow_prev[x] if x > 0 else E
+            A = srow_prev[x - 1] if x > 0 else E
             B = srow_prev[x]
             C = srow_prev[x + 1] if x < w - 1 else E
             D = srow_cur[x - 1] if x > 0 else E
             F = srow_cur[x + 1] if x < w - 1 else E
-            G = srow_next[x] if x > 0 else E
+            G = srow_next[x - 1] if x > 0 else E
             H = srow_next[x]
             I = srow_next[x + 1] if x < w - 1 else E
 
             if B != H and D != F:
-                drow0[2*x]   = D if D == B else E
-                drow0[2*x+1] = F if B == F else E
-                drow1[2*x]   = D if D == H else E
-                drow1[2*x+1] = F if H == F else E
+                drow0[2 * x]     = D if D == B else E
+                drow0[2 * x + 1] = F if B == F else E
+                drow1[2 * x]     = D if D == H else E
+                drow1[2 * x + 1] = F if H == F else E
             else:
-                drow0[2*x] = drow0[2*x+1] = E
-                drow1[2*x] = drow1[2*x+1] = E
+                drow0[2 * x] = drow0[2 * x + 1] = E
+                drow1[2 * x] = drow1[2 * x + 1] = E
 
 
-cdef void _chop(Surface src, Surface dst, int cx, int cy, int cw, int ch) noexcept:
-    """Удаляет внутреннюю область, сдвигая угловые части вместе."""
+cdef void _chop(CPUbackend src, CPUbackend dst, int cx, int cy, int cw, int ch) noexcept:
+    """Chop: удаляет rect, сдвигает правую часть влево и нижнюю вверх.
+
+    Новая поверхность: (w-cw) x (h-ch).
+    - Верхние строки (y < cy): горизонтальный chop, остаются на месте
+    - Средние строки (cy..cy+ch-1): полностью удалены
+    - Нижние строки (y >= cy+ch): горизонтальный chop, сдвиг вверх на ch
+    """
     cdef int w = src._w
     cdef int h = src._h
-    for y in range(0, cy):          # верхняя часть
-        memcpy(&dst._px[y * dst._pitch_u32],
-               &src._px[y * src._pitch_u32],
-               w * sizeof(uint32_t))
-    for y in range(cy + ch, h):     # нижняя часть
-        memcpy(&dst._px[(y - ch) * dst._pitch_u32],
-               &src._px[y * src._pitch_u32],
-               w * sizeof(uint32_t))
-    for y in range(cy, cy + ch):    # средние строки: левая и правая части
-        memcpy(&dst._px[(y - 0) * dst._pitch_u32],  # упрощённо
-               &src._px[y * src._pitch_u32],
-               cx * sizeof(uint32_t))
-        memcpy(&dst._px[(y - 0) * dst._pitch_u32 + cx],
-               &src._px[y * src._pitch_u32 + cx + cw],
-               (w - cx - cw) * sizeof(uint32_t))
+    cdef int y, dy
+    cdef int left_w = cx
+    cdef int right_w = w - cx - cw
+    cdef int right_x_src = cx + cw
+    cdef uint32_t* srow
+    cdef uint32_t* drow
+
+    # Верхние строки (выше rect)
+    for y in range(0, cy):
+        srow = src._px + y * src._pitch_u32
+        drow = dst._px + y * dst._pitch_u32
+        if left_w > 0:
+            memcpy(drow, srow, left_w * sizeof(uint32_t))
+        if right_w > 0:
+            memcpy(drow + left_w, srow + right_x_src, right_w * sizeof(uint32_t))
+
+    # Нижние строки (ниже rect), сдвиг вверх на ch
+    for y in range(cy + ch, h):
+        dy = y - ch
+        srow = src._px + y * src._pitch_u32
+        drow = dst._px + dy * dst._pitch_u32
+        if left_w > 0:
+            memcpy(drow, srow, left_w * sizeof(uint32_t))
+        if right_w > 0:
+            memcpy(drow + left_w, srow + right_x_src, right_w * sizeof(uint32_t))
+    # Средние строки полностью удалены
 
 
-cdef void _average_color(Surface src, uint8_t* r, uint8_t* g, uint8_t* b) noexcept:
+cdef void _average_color(CPUbackend src, uint8_t* r, uint8_t* g, uint8_t* b) noexcept:
     cdef uint64_t sr = 0, sg = 0, sb = 0
     cdef int x, y
     cdef uint32_t p
@@ -330,20 +295,38 @@ cdef void _average_color(Surface src, uint8_t* r, uint8_t* g, uint8_t* b) noexce
     b[0] = <uint8_t>(sb // total) if total else 0
 
 
-cdef void _threshold(Surface src, Surface dst,
-                     uint32_t search_color, int threshold) noexcept:
+cdef void _threshold(CPUbackend src, CPUbackend dst,
+                     uint32_t search_color, uint32_t set_color,
+                     int threshold) noexcept:
     cdef int x, y
     cdef uint32_t p
     cdef uint32_t* srow
     cdef uint32_t* drow
+
     cdef uint32_t sr = (search_color & src._Rmask) >> src._Rshift
     cdef uint32_t sg = (search_color & src._Gmask) >> src._Gshift
     cdef uint32_t sb = (search_color & src._Bmask) >> src._Bshift
     cdef uint32_t sa = 255
     if src._Amask: sa = (search_color & src._Amask) >> src._Ashift
+
+    cdef uint32_t setr = (set_color & src._Rmask) >> src._Rshift
+    cdef uint32_t setg = (set_color & src._Gmask) >> src._Gshift
+    cdef uint32_t setb = (set_color & src._Bmask) >> src._Bshift
+    cdef uint32_t seta = 255
+    if src._Amask: seta = (set_color & src._Amask) >> src._Ashift
+
+    cdef uint32_t invr = 255 - setr
+    cdef uint32_t invg = 255 - setg
+    cdef uint32_t invb = 255 - setb
+    cdef uint32_t inv_pixel = ((invr << src._Rshift) & src._Rmask) | \
+                              ((invg << src._Gshift) & src._Gmask) | \
+                              ((invb << src._Bshift) & src._Bmask) | \
+                              ((seta << src._Ashift) & src._Amask)
+
     cdef uint32_t dr, dg, db, da
-    cdef double dist
-    cdef uint32_t thr2 = threshold * threshold
+    cdef long long dist2
+    cdef long long thr2 = <long long>threshold * threshold
+
     for y in range(src._h):
         srow = src._px + y * src._pitch_u32
         drow = dst._px + y * dst._pitch_u32
@@ -354,15 +337,17 @@ cdef void _threshold(Surface src, Surface dst,
             db = (p & src._Bmask) >> src._Bshift
             da = 255
             if src._Amask: da = (p & src._Amask) >> src._Ashift
-            dist = (dr - sr)*(dr - sr) + (dg - sg)*(dg - sg) + \
-                   (db - sb)*(db - sb) + (da - sa)*(da - sa)
-            if dist <= thr2:
-                drow[x] = 0xFFFFFFFF
+            dist2 = <long long>(dr - sr) * (dr - sr) + \
+                    <long long>(dg - sg) * (dg - sg) + \
+                    <long long>(db - sb) * (db - sb) + \
+                    <long long>(da - sa) * (da - sa)
+            if dist2 <= thr2:
+                drow[x] = set_color
             else:
-                drow[x] = 0xFF000000
+                drow[x] = inv_pixel
 
 
-cdef void _grayscale(Surface src, Surface dst) noexcept:
+cdef void _grayscale(CPUbackend src, CPUbackend dst) noexcept:
     cdef int x, y
     cdef uint32_t p, r, g, b, gray
     cdef uint32_t* srow
@@ -375,14 +360,14 @@ cdef void _grayscale(Surface src, Surface dst) noexcept:
             r = (p & src._Rmask) >> src._Rshift
             g = (p & src._Gmask) >> src._Gshift
             b = (p & src._Bmask) >> src._Bshift
-            gray = <uint32_t>(0.299*r + 0.587*g + 0.114*b)
+            gray = <uint32_t>(0.299 * r + 0.587 * g + 0.114 * b)
             drow[x] = ((gray << src._Rshift) & src._Rmask) | \
                       ((gray << src._Gshift) & src._Gmask) | \
                       ((gray << src._Bshift) & src._Bmask) | \
                       (p & src._Amask)
 
 
-cdef void _invert(Surface src, Surface dst) noexcept:
+cdef void _invert(CPUbackend src, CPUbackend dst) noexcept:
     cdef int x, y
     cdef uint32_t p, r, g, b
     cdef uint32_t* srow
@@ -401,20 +386,19 @@ cdef void _invert(Surface src, Surface dst) noexcept:
                       (p & src._Amask)
 
 
-cdef void _laplacian(Surface src, Surface dst) noexcept:
-    """Простой фильтр Лапласа (обнаружение границ)."""
-    cdef int x, y
+cdef void _laplacian(CPUbackend src, CPUbackend dst) noexcept:
+    """Фильтр Лапласа (обнаружение границ)."""
+    cdef int x, y, dx, dy
     cdef int w = src._w
     cdef int h = src._h
     cdef uint32_t* srow
     cdef uint32_t* drow
-    cdef int r, g, b
-    cdef int kr, kg, kb, dy
+    cdef uint32_t p
+    cdef int r, g, b, kr, kg, kb
     for y in range(1, h - 1):
         drow = dst._px + y * dst._pitch_u32
         for x in range(1, w - 1):
             kr = 0; kg = 0; kb = 0
-            # ядро Лапласа: [-1 -1 -1; -1 8 -1; -1 -1 -1]
             for dy in range(-1, 2):
                 srow = src._px + (y + dy) * src._pitch_u32
                 for dx in range(-1, 2):
@@ -427,50 +411,57 @@ cdef void _laplacian(Surface src, Surface dst) noexcept:
                     else:
                         kr -= r; kg -= g; kb -= b
             if kr < 0: kr = 0
-            if kr > 255: kr = 255
+            elif kr > 255: kr = 255
             if kg < 0: kg = 0
-            if kg > 255: kg = 255
+            elif kg > 255: kg = 255
             if kb < 0: kb = 0
-            if kb > 255: kb = 255
+            elif kb > 255: kb = 255
             drow[x] = ((<uint32_t>kr << src._Rshift) & src._Rmask) | \
                       ((<uint32_t>kg << src._Gshift) & src._Gmask) | \
                       ((<uint32_t>kb << src._Bshift) & src._Bmask) | \
                       (src._Amask)
 
 
-# публичные функции
+#  Публичный API
 
-cpdef object flip(Surface surface, bint flip_x, bint flip_y):
-    """flip(surface, flip_x, flip_y) -> Surface"""
+cdef CPUbackend _make_dst(CPUbackend src, int dw, int dh, object dest_surface):
+    """Создать/валидировать dst-поверхность для transform-операций."""
+    cdef CPUbackend dst
+    if dest_surface is not None:
+        if not isinstance(dest_surface, CPUbackend):
+            raise TypeError("dest_surface must be CPUbackend")
+        dst = <CPUbackend>dest_surface
+        dst._check()
+        if dst._w != dw or dst._h != dh:
+            raise ValueError(
+                f"dest_surface size mismatch: expected ({dw}, {dh}), "
+                f"got ({dst._w}, {dst._h})"
+            )
+        return dst
+    return CPUbackend((dw, dh))
+
+
+cpdef object flip(CPUbackend surface, bint flip_x, bint flip_y):
+    """flip(surface, flip_x, flip_y) -> CPUbackend"""
     surface._check()
-    cdef object dup = sdl2_surface.SDL_ConvertSurface(surface._surface, surface._fmt_ctype, 0)
-    cdef Surface dst = Surface(dup, owned=True)
-    if flip_x or flip_y: _flip_hv(surface, dst, flip_x, flip_y)
-    else: memcpy(dst._px, surface._px, surface._w * surface._h * sizeof(uint32_t))
+    cdef CPUbackend dst = surface.copy()
+    if flip_x or flip_y:
+        _flip_hv(surface, dst, flip_x, flip_y)
     return dst
 
 
-cpdef object scale(Surface surface, size, object dest_surface=None):
-    """scale(surface, size, dest_surface=None) -> Surface"""
+cpdef object scale(CPUbackend surface, size, object dest_surface=None):
+    """scale(surface, size, dest_surface=None) -> CPUbackend"""
     surface._check()
     cdef int dw = int(size[0])
     cdef int dh = int(size[1])
-    cdef Surface dst
-    cdef object dup
-    if dest_surface is not None:
-        dst = <Surface>dest_surface
-    else:
-        dup = sdl2_surface.SDL_ConvertSurface(surface._surface, surface._fmt_ctype, 0)
-        dst = Surface(dup, owned=True)
-        sdl2_surface.SDL_FreeSurface(dst._surface)
-        dst._surface = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(0, dw, dh, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
-        dst.rebind(dst._surface, owned=True)
+    cdef CPUbackend dst = _make_dst(surface, dw, dh, dest_surface)
     _scale_nearest(surface, dst, dw, dh)
     return dst
 
 
-cpdef object scale_by(Surface surface, factor, object dest_surface=None):
-    """scale_by(surface, factor, dest_surface=None) -> Surface"""
+cpdef object scale_by(CPUbackend surface, factor, object dest_surface=None):
+    """scale_by(surface, factor, dest_surface=None) -> CPUbackend"""
     cdef int dw, dh
     if isinstance(factor, (tuple, list)):
         dw = int(surface._w * factor[0])
@@ -481,52 +472,44 @@ cpdef object scale_by(Surface surface, factor, object dest_surface=None):
     return scale(surface, (dw, dh), dest_surface)
 
 
-cpdef object rotate(Surface surface, double angle):
-    """rotate(surface, angle) -> Surface"""
+cpdef object rotate(CPUbackend surface, double angle):
+    """rotate(surface, angle) -> CPUbackend"""
     surface._check()
     cdef double rad = angle * M_PI / 180.0
     cdef double ca = fabs(cos(rad))
     cdef double sa = fabs(sin(rad))
     cdef int dw = <int>(surface._w * ca + surface._h * sa)
     cdef int dh = <int>(surface._w * sa + surface._h * ca)
-    cdef object dup = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(0, dw, dh, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
-    cdef Surface dst = Surface(dup, owned=True)
+    cdef CPUbackend dst = CPUbackend((dw, dh))
     _rotate_nearest(surface, dst, rad)
     return dst
 
 
-cpdef object rotozoom(Surface surface, double angle, double scale):
-    """rotozoom(surface, angle, scale) -> Surface"""
+cpdef object rotozoom(CPUbackend surface, double angle, double scale):
+    """rotozoom(surface, angle, scale) -> CPUbackend"""
     surface._check()
     cdef double rad = angle * M_PI / 180.0
     cdef double ca = fabs(cos(rad))
     cdef double sa = fabs(sin(rad))
     cdef int dw = <int>((surface._w * ca + surface._h * sa) * scale)
     cdef int dh = <int>((surface._w * sa + surface._h * ca) * scale)
-    cdef object dup = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(0, dw, dh, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
-    cdef Surface dst = Surface(dup, owned=True)
+    cdef CPUbackend dst = CPUbackend((dw, dh))
     _rotozoom(surface, dst, rad, scale, True)
     return dst
 
 
-cpdef object scale2x(Surface surface, object dest_surface=None):
-    """scale2x(surface, dest_surface=None) -> Surface"""
+cpdef object scale2x(CPUbackend surface, object dest_surface=None):
+    """scale2x(surface, dest_surface=None) -> CPUbackend"""
     surface._check()
     cdef int dw = surface._w * 2
     cdef int dh = surface._h * 2
-    cdef Surface dst
-    cdef object dup
-    if dest_surface is not None:
-        dst = <Surface>dest_surface
-    else:
-        dup = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(0, dw, dh, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
-        dst = Surface(dup, owned=True)
+    cdef CPUbackend dst = _make_dst(surface, dw, dh, dest_surface)
     _scale2x(surface, dst)
     return dst
 
 
-cpdef object chop(Surface surface, object rect):
-    """chop(surface, rect) -> Surface"""
+cpdef object chop(CPUbackend surface, object rect):
+    """chop(surface, rect) -> CPUbackend"""
     surface._check()
     cdef int cx, cy, cw, ch
     if isinstance(rect, Rect):
@@ -536,50 +519,54 @@ cpdef object chop(Surface surface, object rect):
         cw = <int>rect[2]; ch = <int>rect[3]
     cdef int dw = surface._w - cw
     cdef int dh = surface._h - ch
-    if dw < 1 or dh < 1: raise ValueError("chop: resulting surface would have non-positive size")
-    cdef object dup = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(0, dw, dh, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
-    cdef Surface dst = Surface(dup, owned=True)
+    if dw < 1 or dh < 1:
+        raise ValueError("chop: resulting surface would have non-positive size")
+    cdef CPUbackend dst = CPUbackend((dw, dh))
     _chop(surface, dst, cx, cy, cw, ch)
     return dst
 
 
-cpdef object smoothscale(Surface surface, size, object dest_surface=None):
-    """smoothscale(surface, size, dest_surface=None) -> Surface"""
+cpdef object smoothscale(CPUbackend surface, size, object dest_surface=None):
+    """smoothscale(surface, size, dest_surface=None) -> CPUbackend"""
     surface._check()
     cdef int dw = int(size[0])
     cdef int dh = int(size[1])
-    cdef Surface dst
-    cdef object dup
-    if dest_surface is not None:
-        dst = <Surface>dest_surface
-    else:
-        dup = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(0, dw, dh, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
-        dst = Surface(dup, owned=True)
+    cdef CPUbackend dst = _make_dst(surface, dw, dh, dest_surface)
     _smoothscale(surface, dst, dw, dh)
     return dst
 
 
 cpdef object average_surfaces(object surfaces, object dest_surface=None,
                               bint palette_colors=False):
-    """average_surfaces(surfaces, dest_surface=None, palette_colors=False) -> Surface"""
+    """average_surfaces(surfaces, dest_surface=None, palette_colors=False) -> CPUbackend"""
     cdef int n = len(surfaces)
-    if n == 0: raise ValueError("surfaces must not be empty")
-    cdef Surface first = <Surface>surfaces[0]
+    if n == 0:
+        raise ValueError("surfaces must not be empty")
+    if not isinstance(surfaces[0], CPUbackend):
+        raise TypeError("surfaces[0] must be CPUbackend")
+    cdef CPUbackend first = <CPUbackend>surfaces[0]
     first._check()
     cdef int w = first._w
     cdef int h = first._h
-    cdef uint64_t* acc = <uint64_t*>malloc(w * h * 4 * sizeof(uint64_t))
-    if acc == NULL: raise MemoryError()
+
+    cdef uint64_t* acc = <uint64_t*>malloc(<size_t>w * h * 4 * sizeof(uint64_t))
+    if acc == NULL:
+        raise MemoryError()
+
     cdef int i, x, y
-    cdef Surface s
+    cdef CPUbackend s
     cdef uint32_t p
     cdef uint32_t* row
-    cdef object dup
-    # обнуляем
-    for i in range(w * h * 4):
+    cdef uint64_t total_idx
+
+    for i in range(<int>(<size_t>w * h * 4)):
         acc[i] = 0
+
     for i in range(n):
-        s = <Surface>surfaces[i]
+        if not isinstance(surfaces[i], CPUbackend):
+            free(acc)
+            raise TypeError(f"surfaces[{i}] must be CPUbackend")
+        s = <CPUbackend>surfaces[i]
         s._check()
         if s._w != w or s._h != h:
             free(acc)
@@ -588,34 +575,44 @@ cpdef object average_surfaces(object surfaces, object dest_surface=None,
             row = s._px + y * s._pitch_u32
             for x in range(w):
                 p = row[x]
-                acc[(y*w + x)*4 + 0] += (p & s._Rmask) >> s._Rshift
-                acc[(y*w + x)*4 + 1] += (p & s._Gmask) >> s._Gshift
-                acc[(y*w + x)*4 + 2] += (p & s._Bmask) >> s._Bshift
-                acc[(y*w + x)*4 + 3] += 255  # alpha
-    cdef Surface dst
+                total_idx = <uint64_t>(y * w + x) * 4
+                acc[total_idx + 0] += (p & s._Rmask) >> s._Rshift
+                acc[total_idx + 1] += (p & s._Gmask) >> s._Gshift
+                acc[total_idx + 2] += (p & s._Bmask) >> s._Bshift
+                acc[total_idx + 3] += 255  # alpha
+
+    cdef CPUbackend dst
     if dest_surface is not None:
-        dst = <Surface>dest_surface
+        if not isinstance(dest_surface, CPUbackend):
+            free(acc)
+            raise TypeError("dest_surface must be CPUbackend")
+        dst = <CPUbackend>dest_surface
+        if dst._w != w or dst._h != h:
+            free(acc)
+            raise ValueError("dest_surface size mismatch")
     else:
-        dup = sdl2_surface.SDL_CreateRGBSurfaceWithFormat(0, w, h, 32, sdl2_pixels.SDL_PIXELFORMAT_RGBA32)
-        dst = Surface(dup, owned=True)
+        dst = CPUbackend((w, h))
+
     cdef uint32_t* drow
     cdef uint32_t r, g, b, a
     for y in range(h):
         drow = dst._px + y * dst._pitch_u32
         for x in range(w):
-            r = <uint32_t>(acc[(y*w + x)*4 + 0] // n)
-            g = <uint32_t>(acc[(y*w + x)*4 + 1] // n)
-            b = <uint32_t>(acc[(y*w + x)*4 + 2] // n)
-            a = <uint32_t>(acc[(y*w + x)*4 + 3] // n)
+            total_idx = <uint64_t>(y * w + x) * 4
+            r = <uint32_t>(acc[total_idx + 0] // n)
+            g = <uint32_t>(acc[total_idx + 1] // n)
+            b = <uint32_t>(acc[total_idx + 2] // n)
+            a = <uint32_t>(acc[total_idx + 3] // n)
             drow[x] = ((r << dst._Rshift) & dst._Rmask) | \
                       ((g << dst._Gshift) & dst._Gmask) | \
                       ((b << dst._Bshift) & dst._Bmask) | \
                       ((a << dst._Ashift) & dst._Amask)
+
     free(acc)
     return dst
 
 
-cpdef object average_color(Surface surface):
+cpdef object average_color(CPUbackend surface):
     """average_color(surface) -> (r, g, b)"""
     surface._check()
     cdef uint8_t r, g, b
@@ -623,59 +620,42 @@ cpdef object average_color(Surface surface):
     return (r, g, b)
 
 
-cpdef object threshold(Surface surface, object search_color, object set_color, int thr):
-    """threshold(surface, search_color, set_color, thr) -> Surface"""
+cpdef object threshold(CPUbackend surface, object search_color,
+                       object set_color, int thr):
+    """threshold(surface, search_color, set_color, thr) -> CPUbackend"""
     surface._check()
     cdef uint32_t sc = _map_color(surface, search_color)
-    cdef object dup = sdl2_surface.SDL_ConvertSurface(surface._surface, surface._fmt_ctype, 0)
-    cdef Surface dst = Surface(dup, owned=True)
-    _threshold(surface, dst, sc, thr)
+    cdef uint32_t setc = _map_color(surface, set_color)
+    cdef CPUbackend dst = surface.copy()
+    _threshold(surface, dst, sc, setc, thr)
     return dst
 
 
-cpdef object grayscale(Surface surface, object dest_surface=None):
-    """grayscale(surface, dest_surface=None) -> Surface"""
+cpdef object grayscale(CPUbackend surface, object dest_surface=None):
+    """grayscale(surface, dest_surface=None) -> CPUbackend"""
     surface._check()
-    cdef Surface dst
-    cdef object dup
-    if dest_surface is not None:
-        dst = <Surface>dest_surface
-    else:
-        dup = sdl2_surface.SDL_ConvertSurface(surface._surface, surface._fmt_ctype, 0)
-        dst = Surface(dup, owned=True)
+    cdef CPUbackend dst = _make_dst(surface, surface._w, surface._h, dest_surface)
     _grayscale(surface, dst)
     return dst
 
 
-cpdef object invert(Surface surface, object dest_surface=None):
-    """invert(surface, dest_surface=None) -> Surface"""
+cpdef object invert(CPUbackend surface, object dest_surface=None):
+    """invert(surface, dest_surface=None) -> CPUbackend"""
     surface._check()
-    cdef Surface dst
-    cdef object dup
-    if dest_surface is not None:
-        dst = <Surface>dest_surface
-    else:
-        dup = sdl2_surface.SDL_ConvertSurface(surface._surface, surface._fmt_ctype, 0)
-        dst = Surface(dup, owned=True)
+    cdef CPUbackend dst = _make_dst(surface, surface._w, surface._h, dest_surface)
     _invert(surface, dst)
     return dst
 
 
-cpdef object laplacian(Surface surface, object dest_surface=None):
-    """laplacian(surface, dest_surface=None) -> Surface"""
+cpdef object laplacian(CPUbackend surface, object dest_surface=None):
+    """laplacian(surface, dest_surface=None) -> CPUbackend"""
     surface._check()
-    cdef Surface dst
-    cdef object dup
-    if dest_surface is not None:
-        dst = <Surface>dest_surface
-    else:
-        dup = sdl2_surface.SDL_ConvertSurface(surface._surface, surface._fmt_ctype, 0)
-        dst = Surface(dup, owned=True)
+    cdef CPUbackend dst = _make_dst(surface, surface._w, surface._h, dest_surface)
     _laplacian(surface, dst)
     return dst
 
 
-#  smoothscale backend (заглушки, так как реализация на Cython)
+#  smoothscale backend (заглушки - реализации на Cython нет)
 
 cpdef object get_smoothscale_backend():
     """get_smoothscale_backend() -> str"""
@@ -684,5 +664,6 @@ cpdef object get_smoothscale_backend():
 
 cpdef object set_smoothscale_backend(str backend):
     """set_smoothscale_backend(backend) -> None"""
-    if backend not in ("GENERIC", "MMX", "SSE"): raise ValueError("unknown backend: %s" % backend)
+    if backend not in ("GENERIC", "MMX", "SSE"):
+        raise ValueError(f"unknown backend: {backend}")
     return None

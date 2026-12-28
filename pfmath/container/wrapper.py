@@ -1,8 +1,8 @@
 from .core import LayoutNode
 from .constants import AUTO, CENTER, NATURAL, FILL_W, FILL_H
 from ...easel.object import PfObject
-from ...easel.surface import Surface
-from ...easel.draw import rect
+from ...image.surface import Surface
+from ...cpu.draw import rect
 
 class Container(LayoutNode):
     def __init__(self, page, widget: PfObject, size_w=AUTO, size_h=AUTO,

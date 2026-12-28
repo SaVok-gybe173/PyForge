@@ -93,7 +93,7 @@ from typing import (
     overload,
 )
 
-from .surface import Surface
+from ..image.surface import Surface
 from ..pfmath.rect import Rect
 
 

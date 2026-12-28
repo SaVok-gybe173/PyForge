@@ -1,16 +1,19 @@
 from libc.stdint cimport uint32_t, uint8_t
+from .._sdl2.surface cimport SDL_Surface
+from ..cpu.backend cimport CPUbackend, CPU_BACKEND_SRCALPHA
+
+cpdef enum:
+    BACKEND_CLEAR = 0xFF0FFFFF
+    BACKEND_FULL  = 0x00F00000
+    BACKEND_CPU   = 0x00100000
+    BACKEND_GL    = 0x00200000
+    BACKEND_VK    = 0x00400000
+    BACKEND_METAL = 0x00800000
 
 cdef class Surface:
-    cdef public object _surface
-    cdef object        _fmt_ctype
-    cdef public bint   _owned
-    cdef bint          _freed
-    cdef uint32_t*     _px
-    cdef int           _pitch_u32
-    cdef int           _w, _h
-    cdef uint32_t      _Rmask, _Gmask, _Bmask, _Amask
-    cdef uint8_t       _Rshift, _Gshift, _Bshift, _Ashift
-    
+    cdef public object backend
+    cdef public uint32_t backend_type
+
     cpdef Surface copy(self)
     cdef void _check(self) except *
     cpdef void rebind(self, sdl_surface, bint owned=*)

@@ -1,6 +1,6 @@
 from .constants import AUTO, CENTER, FLEX
 from ...easel.object import PfObject
-from ...easel.surface import Surface
+from ...image.surface import Surface
 from ...easel.event import (
         Event,
         CommonEvent,

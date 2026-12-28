@@ -1,6 +1,6 @@
 from PyForge.easel.app import App
 from PyForge.easel.scene import Scene
-from PyForge.easel.surface import Surface
+from PyForge.image.surface import Surface
 from PyForge.widget.button import Button
 
 class MainScene(Scene):

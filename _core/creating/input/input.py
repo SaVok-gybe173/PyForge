@@ -1,7 +1,7 @@
 import sdl2
 from typing import Callable
 from ....easel.window import Window
-from ....easel.surface import Surface
+from ....image.surface import Surface
 from ....widget.button import Button
 from ....pfmath.markup import Point, Size
 from ....easel.event import TextInputEvent, KeyboardEvent, CommonEvent

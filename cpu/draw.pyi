@@ -1,6 +1,6 @@
 from typing import List, Sequence, Tuple, Union
 
-from .surface import Surface
+from ..image.surface import Surface
 from ..pfmath.rect import Rect
 
 type _Color = Union[
@@ -36,7 +36,6 @@ def line(
 
     Аналог ``pygame.draw.line``.
     """
-    ...
 
 def lines(
     surface: Surface,
@@ -47,13 +46,12 @@ def lines(
 ) -> Rect:
     """Нарисовать ломаную через несколько точек.
 
-    :param closed: если True — соединить последнюю точку с первой
+    :param closed: если True - соединить последнюю точку с первой
     :return: Rect bounding box
     :raises ValueError: если точек меньше 2
 
     Аналог ``pygame.draw.lines``.
     """
-    ...
 
 def aaline(
     surface: Surface,
@@ -69,7 +67,6 @@ def aaline(
 
     Аналог ``pygame.draw.aaline``.
     """
-    ...
 
 def aalines(
     surface: Surface,
@@ -83,7 +80,6 @@ def aalines(
 
     Аналог ``pygame.draw.aalines``.
     """
-    ...
 
 
 # прямоугольник
@@ -101,18 +97,17 @@ def rect(
     """Прямоугольник, опционально со скруглёнными углами.
 
     :param rect: (x, y, w, h) или Rect
-    :param width: 0 — заливка, >0 — обводка заданной толщины
+    :param width: 0 - заливка, >0 - обводка заданной толщины
     :param border_radius: радиус скругления (общий);
         -1 = без скругления
     :param border_*_radius: индивидуальные радиусы; -1 = взять из
         ``border_radius``
 
-    Если ``border_radius < 1`` и все индивидуальные < 1 — быстрый путь
+    Если ``border_radius < 1`` и все индивидуальные < 1 - быстрый путь
     без скруглений (прямые ``_fill_rect``, SIMD).
 
     Аналог ``pygame.draw.rect``.
     """
-    ...
 
 
 # окружность
@@ -129,14 +124,13 @@ def circle(
 ) -> Rect:
     """Окружность (midpoint algorithm).
 
-    :param width: 0 — заливка, >0 — обводка
+    :param width: 0 - заливка, >0 - обводка
     :param draw_*: параметры принимаются для совместимости
         с pygame-ce 2.5+; в текущей версии квадранты не обрезаются
         (рисуется полный круг).
 
     Аналог ``pygame.draw.circle``.
     """
-    ...
 
 # эллипс
 def aacircle(
@@ -156,7 +150,6 @@ def aacircle(
 
     Аналог ``pygame.draw.aacircle`` (pygame-ce 2.5+).
     """
-    ...
 
 def ellipse(
     surface: Surface,
@@ -166,11 +159,10 @@ def ellipse(
 ) -> Rect:
     """Эллипс, вписанный в прямоугольник.
 
-    :param width: 0 — заливка (scanline), >0 — параметрический контур
+    :param width: 0 - заливка (scanline), >0 - параметрический контур
 
     Аналог ``pygame.draw.ellipse``.
     """
-    ...
 
 # дуга
 def arc(
@@ -187,7 +179,6 @@ def arc(
 
     Аналог ``pygame.draw.arc``.
     """
-    ...
 
 
 #  Полигон
@@ -199,12 +190,11 @@ def polygon(
 ) -> Rect:
     """Замкнутый многоугольник.
 
-    :param width: 0 — заливка (scanline even-odd), >0 — только контур
+    :param width: 0 - заливка (scanline even-odd), > 0 - только контур
     :raises ValueError: если точек меньше 3
 
     Аналог ``pygame.draw.polygon``.
     """
-    ...
 
 #  Заливка
 def flood_fill(
@@ -214,8 +204,7 @@ def flood_fill(
 ) -> Rect:
     """Scanline flood fill (залить область того же цвета, что в start_pos).
 
-    Если цвет в start_pos уже равен ``color`` — ничего не рисует.
+    Если цвет в start_pos уже равен ``color`` - ничего не рисует.
 
     Аналог ``pygame.draw.flood_fill`` (pygame-ce 2.5+).
     """
-    ...

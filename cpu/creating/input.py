@@ -1,6 +1,6 @@
 from ..._core.creating.input.input import _InputLine
-from ...easel.draw import rect
-from ...easel.surface import Surface
+from ..draw import rect
+from ...image.surface import Surface
 
 class InputLine(_InputLine):
     def draw(self, win: Surface):

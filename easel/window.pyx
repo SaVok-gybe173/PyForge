@@ -37,7 +37,7 @@ from .._sdl2.video cimport (SDL_GetNumVideoDisplays,
                             SDL_DestroyWindow, SDL_SetWindowTitle
                             )
 
-from .._sdl2.events cimport (SDL_Event, SDL_PeepEvents,
+from .._sdl2.events cimport (SDL_Event, SDL_PeepEvents, SDL_PumpEvents,
                             SDL_GETEVENT, SDL_QUIT, SDL_WINDOWEVENT, SDL_WINDOWEVENT_SIZE_CHANGED,
                             SDL_QuitEvent, SDL_CommonEvent)
 
@@ -173,10 +173,10 @@ cdef class Window:
             self.use_gl = self.opengl and IS_IMPORT_GL
             dt = <double>self.clock_fps.tick(self.fps) / 1000.0     # ограничение фпс и тпс
 
-            #if use_gl:
+            #if self.use_gl:
             #    self.opengl.clear()
             #else:
-                #self.surface._surface = self.holst
+            #    self.surface.backend._surface = self.holst
                 # self.color должен быть кортежем (r,g,b) или sdl2.SDL_Color
             self.surface.fill(self.color)
 
@@ -187,6 +187,7 @@ cdef class Window:
             # обновление активной сцены
             self.update(dt)
 
+            SDL_PumpEvents()
             for event in SDL_PeepEvents(64, SDL_GETEVENT, 0, 0xFFFFFFFF):
                 if event.type == SDL_QUIT:
                     self.close(event.common, event.quit)

@@ -32,19 +32,6 @@ cdef extern from *:
 
 
 cdef class Clock:
-    cdef:
-        double _last_time
-        double _last_raw_time
-
-        # кольцевые буферы на 10 элементов (аналог deque(maxlen=10))
-        double _frame_times[10]
-        int    _frame_count
-        int    _frame_head
-
-        double _fps_buffer[10]
-        int    _fps_count
-        int    _fps_head
-
     def __cinit__(self):
         self._last_time     = __cy_clock_now()
         self._last_raw_time = 0.0
@@ -133,9 +120,6 @@ cdef class Clock:
 
 
 cdef class StableClock(Clock):
-    cdef:
-        double _accumulator
-        double _target_dt
 
     def __cinit__(self):
         self._accumulator = 0.0

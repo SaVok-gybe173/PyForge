@@ -1,9 +1,22 @@
-from .window import (Window, _T, extract_tb, Scene,
-                     WINDOW_FULLSCREEN, WINDOW_FULLSCREEN_DESKTOP, WINDOW_OPENGL, WINDOW_HIDDEN, WINDOW_RESIZABLE, WINDOW_MAXIMIZED, WINDOW_SHOWN,
-                     WINDOWPOS_CENTERED, WINDOWPOS_CENTERED_MASK, WINDOWPOS_CENTERED_DISPLAY, WINDOWPOS_ISCENTERED)
+from .window import (Window, extract_tb, Scene)
+from .._sdl2.video import (
+    SDL_WINDOW_FULLSCREEN as WINDOW_FULLSCREEN,
+    SDL_WINDOW_FULLSCREEN_DESKTOP as WINDOW_FULLSCREEN_DESKTOP,
+    SDL_WINDOW_OPENGL as WINDOW_OPENGL,
+    SDL_WINDOW_HIDDEN as WINDOW_HIDDEN,
+    SDL_WINDOW_RESIZABLE as WINDOW_RESIZABLE,
+    SDL_WINDOW_MAXIMIZED as WINDOW_MAXIMIZED,
+    SDL_WINDOW_SHOWN as WINDOW_SHOWN,
+
+    SDL_WINDOWPOS_CENTERED as WINDOWPOS_CENTERED,
+    SDL_WINDOWPOS_CENTERED_MASK as WINDOWPOS_CENTERED_MASK,
+    SDL_WINDOWPOS_CENTERED_DISPLAY as WINDOWPOS_CENTERED_DISPLAY,
+    SDL_WINDOWPOS_ISCENTERED as WINDOWPOS_ISCENTERED,
+)
+
 from ..mods.mod import FrameMod
 from ..base.logger import printError
-from .surface import Surface
+from ..image.surface import Surface
 
 import importlib.util as util
 import os
@@ -17,11 +30,11 @@ class App(Window):
     
     
     def __init__(self,
-                caption: str | bytes = b'My Engine',
+                caption: str | bytes = 'My Engine',
                 point: tuple[int, int] | None = None,
                 size: tuple[int, int] = (400, 300), 
                 color: tuple[int, int, int] = (255, 255, 255), 
-                scene: list[_T] | None = None, 
+                scene: list | None = None, 
                 *, 
                 fps: int | float = 60, 
                 mods_dir: str | None = None, 

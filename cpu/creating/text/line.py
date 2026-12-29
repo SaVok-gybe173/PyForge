@@ -1,6 +1,6 @@
 from ...._core.creating.text.line import _TextLine
-from ....easel.draw import rect
-from ....easel.surface import Surface
+from ...draw import rect
+from ....image.surface import Surface
 
 class TextLine(_TextLine):
     def draw(self, win: Surface):

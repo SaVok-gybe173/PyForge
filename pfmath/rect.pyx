@@ -1,44 +1,9 @@
 # distutils: language = c
 # cython: language_level=3, boundscheck=False, wraparound=False, cdivision=True
 
-from __future__ import annotations
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
-from .._core.game3D.rect cimport Rect3D
-
-Coordinate = Tuple[int, int]
-RectLike = Union["Rect", Tuple[int, int, int, int], Sequence[int]]
-
-
 cdef class Rect:
-    """
-    Cython-реализация прямоугольника.
-
-    Атрибуты:
-        x: Координата X левого верхнего угла.
-        y: Координата Y левого верхнего угла.
-        w: Ширина прямоугольника.
-        h: Высота прямоугольника.
-    """
-
-    # ВНИМАНИЕ: cdef-поля x/y/w/h объявлены в rect.pxd.
-    # Здесь их повторно объявлять нельзя.
-
-
     def __init__(self, *args):
-        """
-        Инициализация прямоугольника.
 
-        Поддерживаемые варианты:
-            Rect()                              -> (0, 0, 0, 0)
-            Rect(left, top, width, height)
-            Rect((left, top), (width, height))
-            Rect((left, top, width, height))
-            Rect(other_rect)
-            Rect(object_with_xywh_attributes)
-
-        Raises:
-            TypeError: Если аргументы не соответствуют ни одному формату.
-        """
         cdef object arg, pos, size
         cdef Py_ssize_t n = len(args)
 
@@ -96,26 +61,21 @@ cdef class Rect:
 
     # Магические методы
     def __repr__(self):
-        """Возвращает читаемое строковое представление прямоугольника."""
         return f"<Rect({self.x}, {self.y}, {self.w}, {self.h})>"
 
     def __iter__(self):
-        """Позволяет распаковывать: x, y, w, h = rect."""
         yield self.x
         yield self.y
         yield self.w
         yield self.h
 
     def __len__(self):
-        """Возвращает длину последовательности (всегда 4)."""
         return 4
 
     def __getitem__(self, index):
-        """Поддерживает индексацию: rect[0] -> x, rect[3] -> h."""
         return (self.x, self.y, self.w, self.h)[index]
 
     def __eq__(self, other):
-        """Сравнивает два прямоугольника по всем четырём полям."""
         cdef Rect r
         if isinstance(other, Rect):
             r = <Rect>other
@@ -126,13 +86,11 @@ cdef class Rect:
         return NotImplemented
 
     def __hash__(self):
-        """Прямоугольники не хэшируются (изменяемая структура)."""
         raise TypeError(f"unhashable type: '{type(self).__name__}'")
 
     # Виртуальные атрибуты
     @property
     def top(self) -> int:
-        """Верхняя граница прямоугольника (== y)."""
         return self.y
 
     @top.setter
@@ -141,7 +99,6 @@ cdef class Rect:
 
     @property
     def left(self) -> int:
-        """Левая граница прямоугольника (== x)."""
         return self.x
 
     @left.setter
@@ -150,7 +107,6 @@ cdef class Rect:
 
     @property
     def bottom(self) -> int:
-        """Нижняя граница прямоугольника (y + h)."""
         return self.y + self.h
 
     @bottom.setter
@@ -159,7 +115,6 @@ cdef class Rect:
 
     @property
     def right(self) -> int:
-        """Правая граница прямоугольника (x + w)."""
         return self.x + self.w
 
     @right.setter
@@ -168,7 +123,6 @@ cdef class Rect:
 
     @property
     def centerx(self) -> int:
-        """X-координата центра прямоугольника."""
         return self.x + (self.w >> 1)
 
     @centerx.setter
@@ -177,7 +131,6 @@ cdef class Rect:
 
     @property
     def centery(self) -> int:
-        """Y-координата центра прямоугольника."""
         return self.y + (self.h >> 1)
 
     @centery.setter
@@ -185,8 +138,7 @@ cdef class Rect:
         self.y = int(value) - (self.h >> 1)
 
     @property
-    def center(self) -> Coordinate:
-        """Координата центра прямоугольника (centerx, centery)."""
+    def center(self) -> tuple[int, int]:
         return (self.x + (self.w >> 1), self.y + (self.h >> 1))
 
     @center.setter
@@ -195,8 +147,7 @@ cdef class Rect:
         self.y = int(value[1]) - (self.h >> 1)
 
     @property
-    def topleft(self) -> Coordinate:
-        """Координата левого верхнего угла (x, y)."""
+    def topleft(self) -> tuple[int, int]:
         return (self.x, self.y)
 
     @topleft.setter
@@ -205,8 +156,7 @@ cdef class Rect:
         self.y = int(value[1])
 
     @property
-    def topright(self) -> Coordinate:
-        """Координата правого верхнего угла (right, top)."""
+    def topright(self) -> tuple[int, int]:
         return (self.x + self.w, self.y)
 
     @topright.setter
@@ -215,8 +165,7 @@ cdef class Rect:
         self.y = int(value[1])
 
     @property
-    def bottomleft(self) -> Coordinate:
-        """Координата левого нижнего угла (left, bottom)."""
+    def bottomleft(self) -> tuple[int, int]:
         return (self.x, self.y + self.h)
 
     @bottomleft.setter
@@ -225,8 +174,7 @@ cdef class Rect:
         self.y = int(value[1]) - self.h
 
     @property
-    def bottomright(self) -> Coordinate:
-        """Координата правого нижнего угла (right, bottom)."""
+    def bottomright(self) -> tuple[int, int]:
         return (self.x + self.w, self.y + self.h)
 
     @bottomright.setter
@@ -235,8 +183,7 @@ cdef class Rect:
         self.y = int(value[1]) - self.h
 
     @property
-    def midtop(self) -> Coordinate:
-        """Середина верхней стороны (centerx, top)."""
+    def midtop(self) -> tuple[int, int]:
         return (self.x + (self.w >> 1), self.y)
 
     @midtop.setter
@@ -245,8 +192,7 @@ cdef class Rect:
         self.y = int(value[1])
 
     @property
-    def midleft(self) -> Coordinate:
-        """Середина левой стороны (left, centery)."""
+    def midleft(self) -> tuple[int, int]:
         return (self.x, self.y + (self.h >> 1))
 
     @midleft.setter
@@ -255,8 +201,7 @@ cdef class Rect:
         self.y = int(value[1]) - (self.h >> 1)
 
     @property
-    def midbottom(self) -> Coordinate:
-        """Середина нижней стороны (centerx, bottom)."""
+    def midbottom(self) -> tuple[int, int]:
         return (self.x + (self.w >> 1), self.y + self.h)
 
     @midbottom.setter
@@ -265,8 +210,7 @@ cdef class Rect:
         self.y = int(value[1]) - self.h
 
     @property
-    def midright(self) -> Coordinate:
-        """Середина правой стороны (right, centery)."""
+    def midright(self) -> tuple[int, int]:
         return (self.x + self.w, self.y + (self.h >> 1))
 
     @midright.setter
@@ -275,8 +219,7 @@ cdef class Rect:
         self.y = int(value[1]) - (self.h >> 1)
 
     @property
-    def size(self) -> Coordinate:
-        """Размер прямоугольника (w, h)."""
+    def size(self) -> tuple[int, int]:
         return (self.w, self.h)
 
     @size.setter
@@ -286,7 +229,6 @@ cdef class Rect:
 
     @property
     def width(self) -> int:
-        """Ширина прямоугольника (== w)."""
         return self.w
 
     @width.setter
@@ -295,7 +237,6 @@ cdef class Rect:
 
     @property
     def height(self) -> int:
-        """Высота прямоугольника (== h)."""
         return self.h
 
     @height.setter
@@ -304,88 +245,31 @@ cdef class Rect:
 
     # Копирование
     def copy(self) -> Rect:
-        """Возвращает новый прямоугольник с теми же позицией и размером."""
         return Rect(self.x, self.y, self.w, self.h)
 
     # Перемещение и изменение размера
-    def move(self, int x, int y) -> Rect:
-        """
-        Возвращает новый прямоугольник, смещённый на (x, y).
-
-        Args:
-            x: Смещение по горизонтали.
-            y: Смещение по вертикали.
-
-        Returns:
-            Новый экземпляр Rect.
-        """
+    cpdef Rect move(self, int x, int y):
         return Rect(self.x + x, self.y + y, self.w, self.h)
 
-    def move_ip(self, int x, int y) -> None:
-        """
-        Смещает прямоугольник на (x, y) на месте (in-place).
-
-        Args:
-            x: Смещение по горизонтали.
-            y: Смещение по вертикали.
-        """
+    cpdef void move_ip(self, int x, int y):
         self.x += x
         self.y += y
 
-    def inflate(self, int x, int y) -> Rect:
-        """
-        Возвращает новый прямоугольник, размер которого изменён на (x, y).
+    cpdef Rect inflate(self, int x, int y):
+        return Rect(self.x - (x >> 1), self.y - (y >> 1), self.w + x, self.h + y)
 
-        Прямоугольник остаётся центрированным относительно текущего центра.
-        Отрицательные значения уменьшают размер.
-
-        Args:
-            x: Изменение ширины.
-            y: Изменение высоты.
-
-        Returns:
-            Новый экземпляр Rect.
-        """
-        return Rect(self.x - (x >> 1), self.y - (y >> 1),
-                    self.w + x, self.h + y)
-
-    def inflate_ip(self, int x, int y) -> None:
-        """
-        Изменяет размер прямоугольника на (x, y) на месте (in-place).
-
-        Args:
-            x: Изменение ширины.
-            y: Изменение высоты.
-        """
+    cpdef void inflate_ip(self, int x, int y):
         self.x -= (x >> 1)
         self.y -= (y >> 1)
         self.w += x
         self.h += y
 
-    def clamp(self, other) -> Rect:
-        """
-        Возвращает новый прямоугольник, перемещённый внутрь `other`.
-
-        Если прямоугольник слишком велик, он центрируется внутри `other`,
-        но его размер не меняется.
-
-        Args:
-            other: Прямоугольник, в который нужно поместиться.
-
-        Returns:
-            Новый экземпляр Rect.
-        """
+    cpdef Rect clamp(self, other):
         cdef Rect result = Rect(self.x, self.y, self.w, self.h)
         result.clamp_ip(other)
         return result
 
-    def clamp_ip(self, other) -> None:
-        """
-        Перемещает прямоугольник внутрь `other` на месте (in-place).
-
-        Args:
-            other: Прямоугольник, в который нужно поместиться.
-        """
+    cpdef void clamp_ip(self, other):
         cdef Rect o
         if isinstance(other, Rect):
             o = <Rect>other
@@ -406,18 +290,7 @@ cdef class Rect:
         elif self.y + self.h > o.y + o.h:
             self.y = o.y + o.h - self.h
 
-    def clip(self, other) -> Rect:
-        """
-        Возвращает новый прямоугольник, обрезанный по границам `other`.
-
-        Если прямоугольники не пересекаются, возвращается Rect нулевого размера.
-
-        Args:
-            other: Прямоугольник, по которому обрезается текущий.
-
-        Returns:
-            Новый экземпляр Rect.
-        """
+    cpdef Rect clip(self, other):
         cdef Rect o
         if isinstance(other, Rect):
             o = <Rect>other
@@ -435,17 +308,7 @@ cdef class Rect:
             return Rect(self.x, self.y, 0, 0)
         return Rect(x1, y1, x2 - x1, y2 - y1)
 
-    def fit(self, other) -> Rect:
-        """
-        Возвращает новый прямоугольник, масштабированный и перемещённый,
-        чтобы вписаться в `other` с сохранением пропорций.
-
-        Args:
-            other: Целевой прямоугольник.
-
-        Returns:
-            Новый экземпляр Rect.
-        """
+    cpdef Rect fit(self, other):
         cdef Rect o
         if isinstance(other, Rect):
             o = <Rect>other
@@ -469,12 +332,7 @@ cdef class Rect:
         cdef int new_y = o.y + ((o.h - new_h) >> 1)
         return Rect(new_x, new_y, new_w, new_h)
 
-    def normalize(self) -> None:
-        """
-        Исправляет отрицательные значения ширины или высоты на месте (in-place).
-
-        Меняет местами стороны, если размер отрицательный.
-        """
+    cpdef void normalize(self):
         if self.w < 0:
             self.x += self.w
             self.w = -self.w
@@ -483,18 +341,7 @@ cdef class Rect:
             self.h = -self.h
 
     # Проверка коллизий
-    def colliderect(self, other) -> bool:
-        """
-        Проверяет, пересекаются ли два прямоугольника.
-
-        Прямоугольники с нулевой шириной или высотой никогда не пересекаются.
-
-        Args:
-            other: Другой прямоугольник.
-
-        Returns:
-            True, если прямоугольники пересекаются.
-        """
+    cpdef bint colliderect(self, other):
         cdef Rect o
         if isinstance(other, Rect):
             o = <Rect>other
@@ -505,32 +352,11 @@ cdef class Rect:
         return (self.x < o.x + o.w and o.x < self.x + self.w
                 and self.y < o.y + o.h and o.y < self.y + self.h)
 
-    def collidepoint(self, int x, int y) -> bool:
-        """
-        Проверяет, находится ли точка (x, y) внутри прямоугольника.
-
-        Точки на правой или нижней границе не считаются внутри.
-
-        Args:
-            x: Координата X точки.
-            y: Координата Y точки.
-
-        Returns:
-            True, если точка внутри.
-        """
+    cpdef bint collidepoint(self, int x, int y):
         return (self.x <= x < self.x + self.w
                 and self.y <= y < self.y + self.h)
 
-    def contains(self, other) -> bool:
-        """
-        Проверяет, полностью ли `other` находится внутри текущего прямоугольника.
-
-        Args:
-            other: Прямоугольник для проверки.
-
-        Returns:
-            True, если `other` полностью внутри.
-        """
+    cpdef bint contains(self, other):
         cdef Rect o
         if isinstance(other, Rect):
             o = <Rect>other
@@ -540,16 +366,7 @@ cdef class Rect:
                 and o.x + o.w <= self.x + self.w
                 and o.y + o.h <= self.y + self.h)
 
-    def collidelist(self, other_list) -> int:
-        """
-        Возвращает индекс первого пересекающегося прямоугольника из списка.
-
-        Args:
-            other_list: Последовательность прямоугольников.
-
-        Returns:
-            Индекс или -1, если пересечений нет.
-        """
+    cpdef int collidelist(self, other_list):
         cdef int i = 0
         for r in other_list:
             if self.colliderect(r):
@@ -557,71 +374,27 @@ cdef class Rect:
             i += 1
         return -1
 
-    def collidelistall(self, other_list) -> List[int]:
-        """
-        Возвращает список индексов всех пересекающихся прямоугольников.
-
-        Args:
-            other_list: Последовательность прямоугольников.
-
-        Returns:
-            Список индексов.
-        """
+    cpdef object collidelistall(self, other_list):
         return [i for i, r in enumerate(other_list) if self.colliderect(r)]
 
-    def collidedict(self, other_dict, rects_values: int = 0) -> Optional[Tuple[Any, Any]]:
-        """
-        Возвращает пару (ключ, значение) первого пересекающегося элемента словаря.
-
-        Args:
-            other_dict: Словарь с прямоугольниками.
-            rects_values: 0 — прямоугольники в значениях, 1 — в ключах.
-
-        Returns:
-            Кортеж (ключ, значение) или None.
-        """
+    cpdef object collidedict(self, other_dict, int rects_values = 0):
         for key, value in other_dict.items():
             r = key if rects_values == 1 else value
             if self.colliderect(r):
                 return (key, value)
         return None
 
-    def collidedictall(self, other_dict, rects_values: int = 0) -> List[Tuple[Any, Any]]:
-        """
-        Возвращает список всех пересекающихся пар (ключ, значение).
-
-        Args:
-            other_dict: Словарь с прямоугольниками.
-            rects_values: 0 — прямоугольники в значениях, 1 — в ключах.
-
-        Returns:
-            Список кортежей (ключ, значение).
-        """
+    cpdef object collidedictall(self, other_dict, int rects_values = 0):
         return [(key, value) for key, value in other_dict.items()
                 if self.colliderect(key if rects_values == 1 else value)]
 
     # Объединение и промежутки
-    def union(self, other) -> Rect:
-        """
-        Возвращает новый прямоугольник, охватывающий оба прямоугольника.
-
-        Args:
-            other: Другой прямоугольник.
-
-        Returns:
-            Новый экземпляр Rect.
-        """
+    cpdef Rect union(self, other):
         cdef Rect result = Rect(self.x, self.y, self.w, self.h)
         result.union_ip(other)
         return result
 
-    def union_ip(self, other) -> None:
-        """
-        Расширяет текущий прямоугольник, чтобы охватить `other`, на месте.
-
-        Args:
-            other: Другой прямоугольник.
-        """
+    cpdef void union_ip(self, other):
         cdef Rect o
         if isinstance(other, Rect):
             o = <Rect>other
@@ -640,41 +413,16 @@ cdef class Rect:
         self.w = x2 - x1
         self.h = y2 - y1
 
-    def unionall(self, other_seq) -> Rect:
-        """
-        Возвращает новый прямоугольник — объединение с последовательностью.
-
-        Args:
-            other_seq: Последовательность прямоугольников.
-
-        Returns:
-            Новый экземпляр Rect.
-        """
+    cpdef Rect unionall(self, other_seq):
         cdef Rect result = Rect(self.x, self.y, self.w, self.h)
         result.unionall_ip(other_seq)
         return result
 
-    def unionall_ip(self, other_seq) -> None:
-        """
-        Расширяет текущий прямоугольник, чтобы охватить последовательность.
-
-        Args:
-            other_seq: Последовательность прямоугольников.
-        """
+    cpdef void unionall_ip(self, other_seq):
         for r in other_seq:
             self.union_ip(r)
 
-    def gap(self, other) -> Rect:
-        """
-        Возвращает новый прямоугольник, представляющий промежуток между двумя
-        прямоугольниками. Если прямоугольники пересекаются — Rect нулевого размера.
-
-        Args:
-            other: Другой прямоугольник.
-
-        Returns:
-            Новый экземпляр Rect.
-        """
+    cpdef Rect gap(self, other):
         cdef Rect o
         if isinstance(other, Rect):
             o = <Rect>other
@@ -708,15 +456,19 @@ cdef class Rect:
         return Rect(gx, gy, gw, gh)
 
     # Мост в SDL2
-    def to_sdl(self):
-        """
-        Возвращает эквивалентную структуру ``sdl2.SDL_Rect``.
+    
+    cdef c_SDL_Rect to_c_SDL_Rect(self):
+        cdef c_SDL_Rect rect
+        rect.x = <int>self.x
+        rect.y = <int>self.y
+        rect.w = <int>self.w
+        rect.h = <int>self.h
+        return rect
 
-        Требует установленного пакета ``PySDL2``. Полезно для передачи
-        в C-функции SDL2 (SDL_RenderCopy, SDL_BlitSurface и т.п.).
-
-        Returns:
-            Экземпляр ``sdl2.SDL_Rect``.
-        """
-        import sdl2
-        return sdl2.SDL_Rect(self.x, self.y, self.w, self.h)
+    cpdef SDL_Rect to_SDL_Rect(self):
+        cdef SDL_Rect rect = SDL_Rect()
+        rect.x = self.x
+        rect.y = self.y
+        rect.w = self.w
+        rect.h = rect.h
+        return rect

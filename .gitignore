@@ -4,6 +4,7 @@ easel/surface_py.py
 # Python
 __pycache__/
 build/
+_sdl2_tmp/
 _core/creating/listing/calculations.c
 _core/creating/progress/calculation_progress.c
 _core/game3D/math3d.c
@@ -23,6 +24,18 @@ font/ttf/render.c
 easel/transform.c
 font/ttf/png_decode.c
 font/ttf/emoji_bitmap.c
+mouse/__init__.c
+mouse/sdl.c
+mouse/custom.c
+mouse/sdlcursor.c
+image/transform.c
+image/surface.c
+image/load.c
+image/draw.c
+easel/window.c
+cpu/transform.c
+cpu/draw.c
+cpu/backend.c
 
 *.html
 
@@ -44,6 +57,7 @@ env/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+.sdl2-install/
 
 # IDE
 .idea/

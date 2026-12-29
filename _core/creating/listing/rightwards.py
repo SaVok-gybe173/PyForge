@@ -1,8 +1,8 @@
 " Горизонтальный список"
 from .structure import CoreListOfItemsBase
 from ....pfmath.rect import Rect
-from ....easel.draw import rect
-from ....easel.surface import Surface
+from ....cpu.draw import rect
+from ....image.surface import Surface
 
 class CoreListOfItemsRightwards(CoreListOfItemsBase):
     """Список слева направо. Полоса прокрутки сверху, элементы смещены вниз."""

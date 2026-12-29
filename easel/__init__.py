@@ -8,7 +8,7 @@ from ..pfmath.markup import (isListType, _General, Size, Point,
                     )
 from .object import CoreObject, PfObject, PfObjectIMG
 from .event import event_name, event_add, event_type, EVENT_NAMES
-from .surface import Surface
+from ..image.surface import Surface
 
 __all__ = [
     "Scene", "EVENTS_METHOD",

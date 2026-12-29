@@ -1,5 +1,6 @@
 import os
 import sys
+import struct
 
 _here = os.path.dirname(os.path.abspath(__file__))
 _here_real = os.path.normcase(os.path.realpath(_here))
@@ -65,10 +66,42 @@ def _stage_package():
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copy2(src, dst)
 
+            # Копируем SDL2.dll в staged-пакет, чтобы она попала в wheel
+            if sys.platform == "win32":
+                src_dll = os.path.join(SDL2_LIB_DIR, "SDL2.dll")
+                if os.path.isfile(src_dll):
+                    dst_dll = os.path.join(STAGE_DIR, "_sdl2", "SDL2.dll")
+                    os.makedirs(os.path.dirname(dst_dll), exist_ok=True)
+                    shutil.copy2(src_dll, dst_dll)
+
 
 def _cleanup():
     shutil.rmtree(STAGE_DIR, ignore_errors=True)
 
+SDL2_ROOT = os.path.join(_here, ".sdl2-install")
+SDL2_INCLUDE = os.path.join(SDL2_ROOT, "include", "SDL2")
+
+_POINTER_BITS = struct.calcsize("P") * 8
+
+
+def _sdl2_lib_dir():
+    base = os.path.join(SDL2_ROOT, "lib")
+    # Windows VC-zip: lib\x64 и lib\x86
+    if os.path.isdir(os.path.join(base, "x64")) or os.path.isdir(os.path.join(base, "x86")):
+        arch = "x64" if _POINTER_BITS == 64 else "x86"
+        return os.path.join(base, arch)
+    # Linux/macOS: lib/ напрямую
+    return base
+
+
+SDL2_LIB_DIR = _sdl2_lib_dir()
+
+def _is_android():
+    return (
+        "android" in sys.platform
+        or os.environ.get("ANDROID_ROOT") is not None
+        or os.environ.get("CIBW_PLATFORM") == "android"
+    )
 
 def _build_extensions():
     """Extension'ы из staged .pyx: PyForge.cpu.game3D.camera и т.п."""
@@ -77,11 +110,27 @@ def _build_extensions():
     for src in sources:
         rel = os.path.relpath(src, STAGE_DIR)
         module_name = "PyForge." + rel[:-4].replace(os.sep, ".").replace("/", ".")
+
+        libraries = ["SDL2"]
+        extra_link_args = []
+        if _is_android():
+            # системные библиотеки, нужные статической SDL2 на Android
+            libraries += ["log", "android", "GLESv1_CM", "GLESv2", "OpenSLES", "dl"]
+            extra_link_args += ["-Wl,--no-undefined"]
+
         extensions.append(
             Extension(
                 module_name,
                 [os.path.relpath(src, _here)],
-                include_dirs=[numpy.get_include(), STAGE_DIR, _here],
+                include_dirs=[
+                    numpy.get_include(),
+                    STAGE_DIR,
+                    _here,
+                    SDL2_INCLUDE,
+                ],
+                library_dirs=[SDL2_LIB_DIR],
+                libraries=libraries,
+                extra_link_args=extra_link_args,
             )
         )
     return extensions
@@ -99,7 +148,8 @@ def main():
     version="0.1.0",
     packages=packages,
     package_dir={"": "."},
-    include_package_data=False,
+    include_package_data=True,
+    package_data={"PyForge._sdl2": ["*.dll"]},
     ext_modules=cythonize(
         _build_extensions(),
         language_level=3,

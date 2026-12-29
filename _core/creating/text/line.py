@@ -6,8 +6,8 @@ from ....pfmath.rect import Rect
 from ....easel.event import CommonEvent, MouseButtonEvent, MouseMotionEvent, KeyboardEvent
 from ....easel.window import Window
 from ....easel.object import PfObjectIMG
-from ....easel.surface import Surface
-from ....easel.draw import rect as draw_rect
+from ....image.surface import Surface
+from ....cpu.draw import rect as draw_rect
 from ....base.scrap import get_text_buffer, set_text_buffer
 from ....base.logger import printError
 

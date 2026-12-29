@@ -1,5 +1,5 @@
 from ...easel.object import PfObject
-from ...easel.surface import Surface
+from ...image.surface import Surface
 from ...pfmath.markup import Point, Size
 from .core import LayoutNode
 

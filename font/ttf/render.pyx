@@ -9,8 +9,7 @@
 from libc.math cimport ceil
 from .font cimport Font
 from .table cimport glyph, cmap
-from ...easel.surface cimport Surface
-from ...easel.surface import SRCALPHA
+from ...image.surface cimport Surface, CPU_BACKEND_SRCALPHA as SRCALPHA
 from .emoji_bitmap cimport parse_cblc as _parse_cblc, lookup_rgba as _lookup_rgba
 
 cdef list _quad_bezier(tuple p0, tuple p1, tuple p2, int steps=16):

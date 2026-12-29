@@ -5,25 +5,46 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Платформа для сборки'
+        type: choice
+        required: true
+        default: 'all'
+        options:
+          - all
+          - linux
+          - windows
+          - macos
+          - android
 
 jobs:
+  prepare_matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+    steps:
+      - id: set-matrix
+        run: |
+          if [[ "${{ inputs.platform }}" == "all" || -z "${{ inputs.platform }}" ]]; then
+            echo 'matrix={"include":[{"os":"ubuntu-latest","platform":"linux"},{"os":"windows-latest","platform":"windows"},{"os":"macos-26","platform":"macos"},{"os":"ubuntu-latest","platform":"android"}]}' >> $GITHUB_OUTPUT
+          else
+            case "${{ inputs.platform }}" in
+              linux)   echo 'matrix={"include":[{"os":"ubuntu-latest","platform":"linux"}]}' >> $GITHUB_OUTPUT ;;
+              windows) echo 'matrix={"include":[{"os":"windows-latest","platform":"windows"}]}' >> $GITHUB_OUTPUT ;;
+              macos)   echo 'matrix={"include":[{"os":"macos-26","platform":"macos"}]}' >> $GITHUB_OUTPUT ;;
+              android) echo 'matrix={"include":[{"os":"ubuntu-latest","platform":"android"}]}' >> $GITHUB_OUTPUT ;;
+              *)       echo 'matrix={"include":[]}' >> $GITHUB_OUTPUT ;;
+            esac
+          fi
+
   build_wheels:
+    needs: prepare_matrix
     name: Build wheels on ${{ matrix.os }} for ${{ matrix.platform || 'native' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            platform: linux
-          - os: windows-latest
-            platform: windows
-          - os: macos-26
-            platform: macos
-          - os: ubuntu-latest
-            platform: android
-          #- os: macos-26
-          #  platform: ios
+      matrix: ${{ fromJSON(needs.prepare_matrix.outputs.matrix) }}
 
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +59,7 @@ jobs:
         uses: docker/setup-qemu-action@v3
         with:
           platforms: all
+
       - name: Set up Android SDK (for Android build)
         if: matrix.platform == 'android'
         uses: android-actions/setup-android@v4
@@ -55,6 +77,9 @@ jobs:
       - name: Build wheels
         uses: pypa/cibuildwheel@v4.3.5
         env:
+          CIBW_BEFORE_ALL: "bash scripts/build_sdl2.sh"
+          CIBW_BEFORE_ALL_ANDROID: ""
+          CIBW_BEFORE_BUILD_ANDROID: "bash scripts/build_sdl2.sh"
           CIBW_ENVIRONMENT_LINUX: "PYTHONSAFEPATH=1"
           CIBW_BUILD_VERBOSITY: 3
           CIBW_PLATFORM: ${{ matrix.platform }}

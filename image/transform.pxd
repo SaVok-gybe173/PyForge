@@ -1,0 +1,18 @@
+from .surface cimport Surface
+
+cpdef Surface flip(Surface surface, bint flip_x, bint flip_y)
+cpdef Surface scale(Surface surface, size, object dest_surface=*)
+cpdef Surface scale_by(Surface surface, factor, object dest_surface=*)
+cpdef Surface rotate(Surface surface, double angle)
+cpdef Surface rotozoom(Surface surface, double angle, double scale)
+cpdef Surface scale2x(Surface surface, object dest_surface=*)
+cpdef Surface chop(Surface surface, object rect)
+cpdef Surface smoothscale(Surface surface, size, object dest_surface=*)
+cpdef Surface average_surfaces(object surfaces, object dest_surface=*, bint palette_colors=*)
+cpdef Surface average_color(Surface surface)
+cpdef Surface threshold(Surface surface, object search_color, object set_color, int _threshold)
+cpdef Surface grayscale(Surface surface, object dest_surface=*)
+cpdef Surface invert(Surface surface, object dest_surface=*)
+cpdef Surface laplacian(Surface surface, object dest_surface=*)
+cpdef object get_smoothscale_backend()
+cpdef object set_smoothscale_backend(str backend)

@@ -1,6 +1,6 @@
 from typing import Optional, Callable, Union, Dict
 from .._core.resources import TypeFile as TypeSound, load_dir
-from ..easel.surface import Surface
+from ..image.surface import Surface
 import zipfile
 import tempfile
 import shutil

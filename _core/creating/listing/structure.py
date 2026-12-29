@@ -30,7 +30,7 @@ from array import array
 
 from ....easel.object import PfObject, PfObjectIMG
 from ....easel.scene import EVENTS_METHOD
-from ....easel.surface import Surface
+from ....image.surface import Surface
 from ....easel.window import Window
 from ....pfmath.markup import Size, Point
 from ....pfmath.rect import Rect

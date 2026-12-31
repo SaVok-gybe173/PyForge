@@ -7,7 +7,7 @@ from ....easel.event import CommonEvent, MouseButtonEvent, MouseMotionEvent, Key
 from ....easel.window import Window
 from ....easel.object import PfObjectIMG
 from ....image.surface import Surface
-from ....cpu.draw import rect as draw_rect
+from ....image.draw import rect as draw_rect
 from ....base.scrap import get_text_buffer, set_text_buffer
 from ....base.logger import printError
 
@@ -76,19 +76,24 @@ class _TextLine(PfObjectIMG):
         """Обновления мета данных для выделения (если не обновлять то при выделении обьект может выдать ошибку)"""
         self.dragging = False
         self.layout = self.font.layout(self.text, self.size_px, 0)
-        self.img, self._min_y = render_text(self.font, self.core.text, self.size_px, self._color)
+        img, self._min_y = render_text(self.font, self.core.text if self.core.text != '' else ' ', self.size_px, self._color)
+
         if not self._text_surf is None:
             del self._text_surf
-        if self.img is None:
-            self.width, self.height = 0, 0
+            self._text_surf = None
+        if img is None:
+            self.width, self.height = 0, self._size_px
         else:
-            self.width, self.height = self.img.width, self.img.height
+            self.width, self.height = img.width, img.height
+        self.img = img
         self._text_surf = self.img
 
     # оболочка над GraphicsInputTextCore
 
-    def addText(self, text: str) -> None:
+    def addText(self, text: str | bytes) -> None:
         """Вставка с заменой выделения (если оно есть)."""
+        if isinstance(text, bytes):
+            text = text.decode("utf-8")
         self.core.addText(text)
         self.updateMeta()
 

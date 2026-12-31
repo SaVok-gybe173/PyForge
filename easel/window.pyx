@@ -59,7 +59,7 @@ cdef class Window:
         self.opengl = False
 
     def __init__(self,
-                str caption,
+                str caption = 'My Engine',
                 object point = None,
                 tuple size = (400, 300), 
                 tuple color = (255, 255, 255), 

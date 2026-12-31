@@ -4,7 +4,7 @@ from ....easel.window import Window
 from ....image.surface import Surface
 from ....widget.button import Button
 from ....pfmath.markup import Point, Size
-from ....easel.event import TextInputEvent, KeyboardEvent, CommonEvent
+from ....easel.event import TextInputEvent, KeyboardEvent, CommonEvent, MouseButtonEvent
 from ....base.scrap import get_text_buffer, set_text_buffer
 from ....base.logger import printError
 from ..text.line import _TextLine
@@ -50,7 +50,7 @@ class _InputLine(_TextLine):
         return self._active
 
     # обработка клавиш
-    def keydown(self, common: CommonEvent, key: KeyboardEvent):
+    def _keydown(self, common: CommonEvent, key: KeyboardEvent):
         if key.keysym.sym == (sdl2.SDLK_RETURN, sdl2.SDLK_KP_ENTER): # энтр
             for f in self._log_txt_func:
                 f(self.text)
@@ -82,8 +82,16 @@ class _InputLine(_TextLine):
         elif key.keysym.sym == sdl2.SDLK_RIGHT:
             self.core.ShiftRight()
 
+    def keydown(self, common: CommonEvent, key: KeyboardEvent):
+        if self:
+            self._keydown(common, key)
+
     def textinput(self, common: CommonEvent, text: TextInputEvent):
-        self.addText(text.text.decode("utf-8"))
+        if self:
+            self.addText(text.text)
+
+    def mousebuttondown(self, common: CommonEvent, button: MouseButtonEvent):
+        super().mousebuttondown(common, button)
 
     # декораторы
     def log_enter(self, func: Callable):

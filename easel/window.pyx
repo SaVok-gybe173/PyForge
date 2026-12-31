@@ -196,7 +196,7 @@ cdef class Window:
                     if event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED:
                         new_w = <int>event.window.data1
                         new_h = <int>event.window.data2
-                        old_w, old_h = <int>self.__size[0], <int>self.__size[0]
+                        old_w, old_h = <int>self.__size[0], <int>self.__size[1]
                         scale = (new_w-old_w, new_h-old_h)
                         self.size_update(self.__size, (new_w, new_h), scale)
 

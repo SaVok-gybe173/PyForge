@@ -598,7 +598,8 @@ class PfObjectIMG(PfObject):
     @width.setter
     def width(self, num: int) -> None:
         PfObject.width.fset(self, num)
-        self.img = scale(self.img, self.width_height)
+        if not self.img is None:
+            self.img = scale(self.img, self.width_height)
 
     @property
     def height(self) -> int:
@@ -607,7 +608,8 @@ class PfObjectIMG(PfObject):
     @height.setter
     def height(self, num: int) -> None:
         PfObject.height.fset(self, num)
-        self.img = scale(self.img, self.width_height)
+        if not self.img is None:
+            self.img = scale(self.img, self.width_height)
 
     @property
     def width_height(self) -> tuple[int, int]:
@@ -617,4 +619,5 @@ class PfObjectIMG(PfObject):
     def width_height(self, width_height: Size | tuple[int, int]) -> None:
         PfObject.width_height.fset(self, width_height)
         print(type(self.img), self.img)
-        self.img = scale(self.img, self.width_height)
+        if not self.img is None:
+            self.img = scale(self.img, self.width_height)

@@ -30,13 +30,13 @@ class Window:
         """
 
     def __init__(self,
-            caption: str | bytes = b'My Engine',
+            caption: str = 'My Engine',
             point: tuple[int, int] | None = None,
             size: tuple[int, int] = (400, 300), 
             color: tuple[int, int, int] = (255, 255, 255), 
             scene: list[_T] | None = None, 
             *, 
-            fps: int | float = 60, 
+            fps: int = 60, 
             flags: int = 0,
             ):
         """

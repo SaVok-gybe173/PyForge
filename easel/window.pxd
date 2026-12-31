@@ -30,6 +30,7 @@ cdef class Window:
     cdef public tuple min_size      # минимальный размер
     cdef public uint32_t button_state    # состояние кнопки мыши
     cdef public tuple mouse_pos     # ординаты мышки в окне
+    cdef public tuple color
     cdef public uint32_t fps
     cdef public bint running
     cdef public bint opengl
